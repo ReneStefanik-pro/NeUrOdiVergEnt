@@ -482,11 +482,22 @@
             const div = document.createElement('div');
             div.className = 'breakdown-item';
             const pct = Math.round((catScores[idx] / catMax[idx]) * 100);
-            div.innerHTML = `<strong>${cat.name}</strong><br>${catScores[idx]} / ${catMax[idx]} bodov (${pct} %)`;
+            
+            // Načíta vlastné vyhodnotenie kategórie priamo z .js súboru (ak existuje)
+            const catNote = typeof currentQuiz.getCategoryNote === 'function' 
+                ? `<div style="margin-top:6px; font-size:0.84rem; color:var(--primary); font-weight:500;">${currentQuiz.getCategoryNote(idx, catScores[idx], catMax[idx])}</div>` 
+                : "";
+
+            const plainNote = typeof currentQuiz.getCategoryNote === 'function'
+                ? ` -> ${currentQuiz.getCategoryNote(idx, catScores[idx], catMax[idx])}`
+                : "";
+
+            div.innerHTML = `<strong>${cat.name}</strong><br>${catScores[idx]} / ${catMax[idx]} bodov (${pct} %)${catNote}`;
             breakdownContainer.appendChild(div);
 
-            reportLines.push(`${cat.name}: ${catScores[idx]} / ${catMax[idx]} bodov (${pct} %)`);
+            reportLines.push(`${cat.name}: ${catScores[idx]} / ${catMax[idx]} bodov (${pct} %)${plainNote}`);
         });
+
 
         reportLines.push("");
         reportLines.push("DETAILNÉ ODPOVEDE:");
