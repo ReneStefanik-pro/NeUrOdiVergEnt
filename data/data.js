@@ -1,420 +1,336 @@
-<!DOCTYPE html>
-<html lang="sk">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neurodivergentný dáždnik - Prieskumník</title>
-    <style>
-        :root {
-            --bg-main: #181a1f;
-            --bg-window: #21252b;
-            --bg-header: #282c34;
-            --bg-hover: #2c313a;
-            --bg-active: #383e4a;
-            --text-main: #abb2bf;
-            --text-bright: #e6efff;
-            --border-color: #323842;
-            --line-color: #4b5263;
-            
-            /* Farby priečinkov podľa kategórií */
-            --folder-root: #8da2fb;
-            --folder-01: #e5c07b;
-            --folder-02: #56b6c2;
-            --folder-03: #c678dd;
-            --folder-04: #98c379;
-            --folder-05: #e06c75;
-            --folder-06: #61afef;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .window {
-            width: 100%;
-            max-width: 1050px;
-            background-color: var(--bg-window);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* Horná lišta okna */
-        .title-bar {
-            background-color: var(--bg-header);
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .window-controls {
-            display: flex;
-            gap: 8px;
-            margin-right: 16px;
-        }
-
-        .dot { width: 12px; height: 12px; border-radius: 50%; }
-        .dot.red { background-color: #ff5f56; }
-        .dot.yellow { background-color: #ffbd2e; }
-        .dot.green { background-color: #27c93f; }
-
-        .window-title {
-            font-family: system-ui, -apple-system, sans-serif;
-            font-size: 13px;
-            color: var(--text-main);
-        }
-
-        /* Navigačný panel */
-        .nav-bar {
-            background-color: #1d2026;
-            padding: 8px 16px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            border-bottom: 1px solid var(--border-color);
-            font-size: 13px;
-        }
-
-        .path-box {
-            background-color: var(--bg-header);
-            padding: 4px 12px;
-            border-radius: 5px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-grow: 1;
-            color: var(--text-bright);
-        }
-
-        /* Hlavný obsah - rozdelenie na strom a náhľad */
-        .main-content {
-            display: grid;
-            grid-template-columns: 1.1fr 0.9fr;
-            min-height: 580px;
-            max-height: 75vh;
-        }
-
-        @media (max-width: 768px) {
-            .main-content {
-                grid-template-columns: 1fr;
-                max-height: none;
+const neuroData = [
+    {
+        folderName: "01_Vývinové_odlišnosti/",
+        color: "var(--folder-01)",
+        files: [
+            {
+                id: "pas",
+                fileName: "Autizmus (PAS).info",
+                title: "Porucha autistického spektra (PAS)",
+                description: "Vrodená neurovývinová odlišnosť, ktorá ovplyvňuje spôsob, akým človek vníma svet, spracováva informácie a komunikuje s okolím.",
+                traits: [
+                    "Odlišná sociálna komunikácia a intuitívne chápanie nepísaných pravidiel",
+                    "Hlboké, intenzívne záujmy (tzv. špeciálne záujmy) a zmysel pre detail",
+                    "Potreba rutiny, predvídateľnosti a opakovania",
+                    "Zvýšená alebo znížená citlivosť na zmyslové podnety (zvuky, svetlo, dotyky)"
+                ]
+            },
+            {
+                id: "adhd",
+                fileName: "ADHD.info",
+                title: "Porucha pozornosti s hyperaktivitou (ADHD)",
+                description: "Neurovývinová odlišnosť spojená s reguláciou pozornosti, dopamínu a výkonných funkcií mozgu.",
+                traits: [
+                    "Ťažkosti s udržiavaním pozornosti pri nezaujímavých úlohách, no schopnosť hlbokého sústredenia (hyperfokus) pri silnom záujme",
+                    "Vnútorný nepokoj, impulzivita alebo fyzická hyperaktivita",
+                    "Problémy s odhadom času (časová slepota) a organizáciou"
+                ]
+            },
+            {
+                id: "audhd",
+                fileName: "AuDHD.info",
+                title: "AuDHD (Súbeh autizmu a ADHD)",
+                description: "Kombinácia autizmu a ADHD u jednej osoby, ktorá vytvára špecifickú vnútornú dynamiku často protichodných potrieb.",
+                traits: [
+                    "Vnútorný konflikt medzi autistickou potrebou rutiny a ADHD túžbou po novosti a stimulácii",
+                    "Rýchle vyčerpanie zo sociálnych interakcií a zmyslového preťaženia",
+                    "Vysoká kreativita spojená s analytickým myslením"
+                ]
+            },
+            {
+                id: "tourette",
+                fileName: "Tourettov_syndróm.info",
+                title: "Tourettov syndróm a tikové poruchy",
+                description: "Neurologický stav charakterizovaný nedobrovoľnými, opakujúcimi sa pohybmi a zvukmi (tikmi).",
+                traits: [
+                    "Pohybové tiky (žmurkanie, trhanie hlavou, krčenie plecami)",
+                    "Zvukové tiky (odkašliavanie, pískanie, opakovanie slov)",
+                    "Zhoršenie prejavov pri strese, únave alebo silnom vzrušení"
+                ]
+            },
+            {
+                id: "dld",
+                fileName: "Vývinová_porucha_jazyka.info",
+                title: "Vývinová porucha jazyka (DLD)",
+                description: "Ťažkosti s osvojovaním si, porozumením a používaním hovoreného jazyka, ktoré nie sú spôsobené stratou sluchu ani nízkym intelektom.",
+                traits: [
+                    "Problémy s tvorbou viet, gramatikou a hľadaním správnych slov",
+                    "Ťažkosti s porozumením zložitejším pokynom alebo abstraktným pojmom",
+                    "Zachovaná neverbálna inteligencia"
+                ]
+            },
+            {
+                id: "id",
+                fileName: "Intelektové_znevýhodnenie.info",
+                title: "Intelektové znevýhodnenie",
+                description: "Vývinový stav charakterizovaný výrazne odlišným tempom kognitívneho učenia a spracovania abstraktných informácií.",
+                traits: [
+                    "Pomalšie osvojovanie nových zručností a riešenie komplexných problémov",
+                    "Potreba konkrétneho, názorného vysvetľovania a podpory v každodennom živote",
+                    "Individuálne silné stránky v praktických alebo sociálnych oblastiach"
+                ]
             }
-        }
-        .tree-panel {
-            padding: 16px;
-            overflow-y: auto;
-            border-right: 1px solid var(--border-color);
-        }
-
-        .preview-panel {
-            padding: 24px;
-            background-color: #1c1f24;
-            overflow-y: auto;
-            font-family: system-ui, -apple-system, sans-serif;
-        }
-
-        /* Stromová štruktúra */
-        .tree-root {
-            list-style: none;
-        }
-
-        .folder-header, .file-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 5px 8px;
-            border-radius: 4px;
-            cursor: pointer;
-            user-select: none;
-            font-size: 13.5px;
-            transition: background 0.15s;
-        }
-
-        .folder-header:hover, .file-item:hover {
-            background-color: var(--bg-hover);
-        }
-
-        .file-item.active {
-            background-color: var(--bg-active);
-            color: #ffffff;
-            font-weight: bold;
-        }
-
-        .folder-children {
-            list-style: none;
-            margin-left: 18px;
-            padding-left: 14px;
-            border-left: 1px solid var(--line-color);
-        }
-
-        .folder-children.collapsed {
-            display: none;
-        }
-
-        .file-item {
-            position: relative;
-        }
-
-        .file-item::before {
-            content: "";
-            position: absolute;
-            left: -14px;
-            top: 50%;
-            width: 10px;
-            height: 1px;
-            background-color: var(--line-color);
-        }
-
-        .chevron {
-            transition: transform 0.2s;
-            width: 12px;
-            height: 12px;
-            fill: var(--text-main);
-        }
-
-        .collapsed-chevron {
-            transform: rotate(-90deg);
-        }
-
-        .icon {
-            width: 16px;
-            height: 16px;
-            flex-shrink: 0;
-        }
-
-        /* Štýly pre panel charakteristiky */
-        .preview-placeholder {
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            color: #636d83;
-        }
-
-        .info-card h2 {
-            color: #ffffff;
-            font-size: 20px;
-            margin-bottom: 6px;
-            font-family: 'Consolas', monospace;
-        }
-
-        .info-badge {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 12px;
-            font-size: 12px;
-            background-color: var(--bg-active);
-            color: var(--text-bright);
-            margin-bottom: 18px;
-        }
-
-        .info-section {
-            margin-bottom: 16px;
-        }
-
-        .info-section h3 {
-            font-size: 13px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #8da2fb;
-            margin-bottom: 6px;
-        }
-
-        .info-section p {
-            font-size: 14.5px;
-            line-height: 1.6;
-            color: #d1d5db;
-        }
-
-        .info-list {
-            padding-left: 20px;
-            font-size: 14px;
-            line-height: 1.6;
-            color: #d1d5db;
-        }
-
-        /* Spodná stavová lišta */
-        .status-bar {
-            background-color: var(--bg-header);
-            padding: 6px 16px;
-            font-size: 12px;
-            color: #7f848e;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-        }
-    </style>
-</head>
-<body>
-
-<div class="window">
-    <div class="title-bar">
-        <div class="window-controls">
-            <span class="dot red"></span>
-            <span class="dot yellow"></span>
-            <span class="dot green"></span>
-        </div>
-        <div class="window-title">NEURODIVERGENTNÝ DÁŽDNIK – Prehľad neurodivergencie ako stromová štruktúra</div>
-    </div>
-
-    <div class="nav-bar">
-        <span>&lt; &gt; &#8635;</span>
-        <div class="path-box" id="currentPath">
-            <svg class="icon" viewBox="0 0 24 24" fill="var(--folder-root)"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
-            <span>Neurodivergentný_dáždnik /</span>
-        </div>
-    </div>
-
-    <div class="main-content">
-        <!-- Ľavý panel: Stromová štruktúra -->
-        <div class="tree-panel" id="treeContainer"></div>
-
-        <!-- Pravý panel: Načítaný obsah z data.js -->
-        <div class="preview-panel" id="previewContainer">
-            <div class="preview-placeholder">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#4b5263" stroke-width="1.5" style="margin-bottom: 12px;">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="16" y1="13" x2="8" y2="13"></line>
-                    <line x1="16" y1="17" x2="8" y2="17"></line>
-                </svg>
-                <p>Kliknite na ľubovoľný súbor <strong>.info</strong> v ľavom paneli<br>pre zobrazenie jeho charakteristiky.</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="status-bar">
-        <span id="itemCount">28 položiek • Neurodivergentný dáždnik</span>
-        <span>&#9730; Spektrum neurodivergencie</span>
-    </div>
-</div>
-<!-- Pripojenie externého JS súboru s dátami -->
-<script src="data/data.js"></script>
-
-<script>
-    const svgIcons = {
-        chevron: `<svg class="chevron" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>`,
-        folder: (color) => `<svg class="icon" viewBox="0 0 24 24" fill="${color}"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>`,
-        file: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#828997" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`
-    };
-
-    function renderTree() {
-        const container = document.getElementById('treeContainer');
-        let totalFiles = 0;
-
-        let html = `
-            <ul class="tree-root">
-                <li>
-                    <div class="folder-header" style="color: #ffffff; font-weight: bold;">
-                        ${svgIcons.folder('var(--folder-root)')}
-                        <span>Neurodivergentný_dáždnik/</span>
-                    </div>
-                    <ul class="folder-children">
-        `;
-
-        neuroData.forEach((category, catIndex) => {
-            const folderId = `folder-${catIndex}`;
-            html += `
-                <li>
-                    <div class="folder-header" onclick="toggleFolder('${folderId}', this)" style="color: ${category.color}; font-weight: 600;">
-                        ${svgIcons.chevron}
-                        ${svgIcons.folder(category.color)}
-                        <span>${category.folderName}</span>
-                    </div>
-                    <ul class="folder-children" id="${folderId}">
-            `;
-
-            category.files.forEach((file) => {
-                totalFiles++;
-                html += `
-                    <li class="file-item" onclick="selectFile('${file.id}', '${category.folderName}', this)">
-                        ${svgIcons.file}
-                        <span>${file.fileName}</span>
-                    </li>
-                `;
-            });
-
-            html += `</ul></li>`;
-        });
-
-        html += `</ul></li></ul>`;
-        container.innerHTML = html;
-        document.getElementById('itemCount').textContent = `${totalFiles} položiek • Neurodivergentný dáždnik`;
-    }
-
-    function toggleFolder(id, headerElement) {
-        const list = document.getElementById(id);
-        const chevron = headerElement.querySelector('.chevron');
-        list.classList.toggle('collapsed');
-        chevron.classList.toggle('collapsed-chevron');
-    }
-
-    function selectFile(fileId, folderName, element) {
-        // Zvýraznenie aktívneho súboru
-        document.querySelectorAll('.file-item').forEach(el => el.classList.remove('active'));
-        element.classList.add('active');
-
-        // Vyhľadanie dát v data.js
-        let selectedFile = null;
-        for (const cat of neuroData) {
-            const found = cat.files.find(f => f.id === fileId);
-            if (found) {
-                selectedFile = found;
-                break;
+        ]
+    },
+    {
+        folderName: "02_Špecifické_poruchy_učenia/",
+        color: "var(--folder-02)",
+        files: [
+            {
+                id: "dyslexia",
+                fileName: "Dyslexia.info",
+                title: "Dyslexia",
+                description: "Špecifická odlišnosť v spôsobe, akým mozog spracováva písaný text a prepája písmená so zvukmi reči.",
+                traits: [
+                    "Pomalšie čítanie, zamieňanie tvarovo alebo zvukovo podobných písmen",
+                    "Ťažkosti s pravopisom a čítaním s porozumením",
+                    "Často nadpriemerné vizuálne, priestorové a kreatívne myslenie"
+                ]
+            },
+            {
+                id: "dyskalkulia",
+                fileName: "Dyskalkúlia.info",
+                title: "Dyskalkúlia",
+                description: "Odlišnosť v spracovaní číselných informácií, matematických operácií a priestorových vzťahov.",
+                traits: [
+                    "Ťažkosti s odhadom množstva, počítaním spamäti a chápaním matematických pojmov",
+                    "Problémy s orientáciou v čase, čítaním analógových hodín alebo prácou s peniazmi"
+                ]
+            },
+            {
+                id: "dysgrafia",
+                fileName: "Dysgrafia.info",
+                title: "Dysgrafia",
+                description: "Špecifická porucha osvojovania si písania a grafického prejavu napriek bežnej inteligencii.",
+                traits: [
+                    "Nečitateľné, kostrbaté písmo a kŕčovité držanie pera",
+                    "Rýchla únava ruky pri písaní a ťažkosti s dodržiavaním riadkov",
+                    "Rozpor medzi kvalitným ústnym prejavom a písomným výstupom"
+                ]
+            },
+            {
+                id: "dyspraxia",
+                fileName: "Dyspraxia (DCD).info",
+                title: "Dyspraxia (Vývinová koordinačná porucha)",
+                description: "Neurologická odlišnosť ovplyvňujúca plánovanie, koordináciu a vykonávanie jemných aj hrubých pohybov.",
+                traits: [
+                    "Neobratnosť, zakopávanie, ťažkosti so športom alebo rovnováhou",
+                    "Problémy s jemnou motorikou (šnurovanie topánok, zapínanie gombíkov, strihanie)",
+                    "Ťažkosti s priestorovou orientáciou a organizáciou vecí"
+                ]
             }
-        }
-
-        if (!selectedFile) return;
-
-        // Aktualizácia hornej cesty
-        document.getElementById('currentPath').innerHTML = `
-            ${svgIcons.folder('var(--folder-root)')}
-            <span>Neurodivergentný_dáždnik / ${folderName} <strong>${selectedFile.fileName}</strong></span>
-        `;
-
-        // Vykreslenie charakteristiky
-        const traitsHtml = selectedFile.traits.map(t => `<li>${t}</li>`).join('');
-        document.getElementById('previewContainer').innerHTML = `
-            <div class="info-card">
-                <h2>${selectedFile.title}</h2>
-                <span class="info-badge">${folderName.replace('/', '')}</span>
-                
-                <div class="info-section">
-                    <h3>Charakteristika</h3>
-                    <p>${selectedFile.description}</p>
-                </div>
-
-                <div class="info-section">
-                    <h3>Typické prejavy a znaky</h3>
-                    <ul class="info-list">
-                        ${traitsHtml}
-                    </ul>
-                </div>
-            </div>
-        `;
+        ]
+    },
+        {
+        folderName: "03_Zmyslové_odlišnosti/",
+        color: "var(--folder-03)",
+        files: [
+            {
+                id: "spd",
+                fileName: "SPD.info",
+                title: "Porucha senzorického spracovania (SPD)",
+                description: "Stav, pri ktorom mozog prijíma a vyhodnocuje zmyslové signály (zrak, sluch, čuch, chuť, hmat, rovnováha) príliš intenzívne alebo naopak slabo.",
+                traits: [
+                    "Hypersenzitivita: bolestivé vnímanie bežných zvukov, svetla alebo škrabavého oblečenia",
+                    "Hyposenzitivita: vyhľadávanie silných podnetov, vysoký prah bolesti, potreba neustáleho pohybu"
+                ]
+            },
+            {
+                id: "synestezia",
+                fileName: "Synestézia.info",
+                title: "Synestézia",
+                description: "Neurologický jav, pri ktorom podnet jedného zmyslu automaticky a mimovoľne vyvolá vnem v inom zmysle.",
+                traits: [
+                    "Videnie farieb pri počúvaní hudby alebo čítaní písmen a čísel (grafémovo-farebná synestézia)",
+                    "Vnímanie chutí pri počutí konkrétnych slov",
+                    "Trvalé a konzistentné prepojenie zmyslov počas celého života"
+                ]
+            },
+            {
+                id: "mizofonia",
+                fileName: "Mizofónia.info",
+                title: "Mizofónia",
+                description: "Silná neurologická a emocionálna reakcia na konkrétne opakujúce sa zvuky (spúšťače).",
+                traits: [
+                    "Okamžitá reakcia hnevu, úzkosti alebo paniky pri zvukoch ako mľaskanie, dýchanie, klikanie perom",
+                    "Aktivácia reakcie 'útok alebo útek' bez možnosti vedome ju potlačiť"
+                ]
+            },
+            {
+                id: "hsp",
+                fileName: "Vysoká_citlivosť (HSP).info",
+                title: "Vysoká citlivosť (HSP - Senzorická citlivosť spracovania)",
+                description: "Vrodená črta nervovej sústavy vyznačujúca sa hlbším spracovávaním podnetov z okolia.",
+                traits: [
+                    "Silná empatia a vnímanie jemných detailov v prostredí aj náladách iných ľudí",
+                    "Rýchle zahltenie v hlučnom, chaotickom alebo príliš podnetnom prostredí",
+                    "Potreba dlhšieho času na regeneráciu v tichu"
+                ]
+            }
+        ]
+    },
+    {
+        folderName: "04_Genetické_a_neurologické/",
+        color: "var(--folder-04)",
+        files: [
+            {
+                id: "down",
+                fileName: "Downov_syndróm.info",
+                title: "Downov syndróm",
+                description: "Genetický stav spôsobený prítomnosťou tretej kópie 21. chromozómu (trizómia 21), ktorý ovplyvňuje fyzický aj kognitívny vývin.",
+                traits: [
+                    "Špecifický kognitívny profil s lepšími vizuálnymi než verbálnymi schopnosťami",
+                    "Charakteristické fyzické črty a znížené svalové napätie (hypotónia)",
+                    "Vysoká sociálna vnímavosť a emocionálna vrelosť"
+                ]
+            },
+            {
+                id: "fasd",
+                fileName: "FASD.info",
+                title: "Fetálny alkoholový syndróm (FASD)",
+                description: "Súbor vrodených neurovývinových odlišností spôsobených pôsobením alkoholu na vyvíjajúci sa mozog plodu počas tehotenstva.",
+                traits: [
+                    "Ťažkosti s pamäťou, abstraktným myslením a chápaním príčiny a následku",
+                    "Problémy s reguláciou emócií, impulzivitou a pozornosťou"
+                ]
+            },
+            {
+                id: "epilepsia",
+                fileName: "Epilepsia.info",
+                title: "Epilepsia",
+                description: "Chronické neurologické ochorenie charakterizované opakovanými záchvatmi spôsobenými náhlou nadmernou elektrickou aktivitou v mozgu.",
+                traits: [
+                    "Rôznorodé prejavy od krátkych zahľadení (absencií) až po celotelové kŕče",
+                    "Možný vplyv na pamäť, únavu a spracovanie informácií po záchvate"
+                ]
+            },
+            {
+                id: "migreny",
+                fileName: "Chronické_migrény.info",
+                title: "Chronické migrény",
+                description: "Komplexná neurologická porucha vyznačujúca sa opakovanými záchvatmi pulzujúcej bolesti hlavy a precitlivenosťou mozgu.",
+                traits: [
+                    "Zrakové, sluchové alebo hmatové aury pred nástupom bolesti",
+                    "Extrémna citlivosť na svetlo (fotofóbia), zvuky (fonofóbia) a pachy",
+                    "Kognitívna hmla a vyčerpanie pred a po záchvate"
+                ]
+            }
+        ]
+    },
+    {
+        folderName: "05_Získaná_neurodivergencia/",
+        color: "var(--folder-05)",
+        files: [
+            {
+                id: "tbi",
+                fileName: "Poranenia_mozgu (TBI).info",
+                title: "Traumatické poranenia mozgu (TBI)",
+                description: "Zmeny vo fungovaní mozgu vzniknuté po úraze hlavy, otrase mozgu alebo náraze.",
+                traits: [
+                    "Problémy s krátkodobou pamäťou, sústredením a rýchlosťou spracovania informácií",
+                    "Zvýšená citlivosť na svetlo, hluk a rýchla kognitívna únava",
+                    "Zmeny v regulácii nálad a impulzov"
+                ]
+            },
+            {
+                id: "cmp",
+                fileName: "Cievna_mozgová_príhoda.info",
+                title: "Stavy po cievnej mozgovej príhode (CMP)",
+                description: "Neurologické zmeny spôsobené prerušením prívodu krvi do určitej časti mozgu.",
+                traits: [
+                    "Možné ťažkosti s rečou (afázia), pamäťou alebo priestorovým vnímaním",
+                    "Zmena spôsobu, akým mozog vytvára nové nervové spojenia (neuroplasticita)"
+                ]
+            },
+            {
+                id: "demencia",
+                fileName: "Demencia.info",
+                title: "Neurodegeneratívne ochorenia a demencia",
+                description: "Postupné zmeny v štruktúre a fungovaní mozgových buniek ovplyvňujúce pamäť, myslenie a vnímanie reality.",
+                traits: [
+                    "Postupná strata krátkodobej pamäti a orientácie v čase či priestore",
+                    "Zmeny v komunikácii, úsudku a spracovaní zmyslových vnemov"
+                ]
+            }
+        ]
+    },
+    {
+        folderName: "06_Duševné_zdravie/",
+        color: "var(--folder-06)",
+        files: [
+            {
+                id: "ocd",
+                fileName: "OCD.info",
+                title: "Obsedantno-kompulzívna porucha (OCD)",
+                description: "Stav charakterizovaný vtieravými, nechcenými myšlienkami (obsesiami) a potrebou vykonávať rituály (kompulzie) na zníženie úzkosti.",
+                traits: [
+                    "Opakujúce sa obavy z kontaminácie, ublíženia alebo narušenia symetrie",
+                    "Mentálne alebo fyzické rituály (kontrolovanie, počítanie, umývanie)",
+                    "Vysoká miera vnútornej neistoty a pochybností"
+                ]
+            },
+            {
+                id: "ptsd",
+                fileName: "PTSD / C-PTSD.info",
+                title: "Posttraumatická stresová porucha (PTSD / C-PTSD)",
+                description: "Trvalá zmena v reakciách nervového systému na stres po prežití jednorazovej alebo dlhodobej traumy.",
+                traits: [
+                    "Neustála ostražitosť (hypervigilancia) a prehnaná ľakavosť",
+                    "Retrospektívy (flashbacky), nočné mory a vyhýbanie sa spúšťačom",
+                    "Pri C-PTSD aj hlboké ťažkosti s reguláciou emócií a vnímaním seba samého"
+                ]
+            },
+            {
+                id: "bipolar",
+                fileName: "Bipolárna_porucha.info",
+                title: "Bipolárna afektívna porucha",
+                description: "Stav spojený s výraznými výkyvmi nálad, energie a aktivity medzi fázami mánie (alebo hypománie) a depresie.",
+                traits: [
+                    "Manické fázy: extrémna energia, znížená potreba spánku, rýchle myslenie",
+                    "Depresívne fázy: hlboký útlm, strata energie, ťažkosti so sústredením"
+                ]
+            },
+            {
+                id: "uzkost",
+                fileName: "Úzkostné_poruchy.info",
+                title: "Úzkostné poruchy",
+                description: "Skupina stavov, pri ktorých mozog vyhodnocuje bežné situácie ako hrozbu a aktivuje chronickú stresovú odpoveď.",
+                traits: [
+                    "Pretrvávajúce obavy, vnútorné napätie a katastrofické scenáre",
+                    "Fyzické prejavy: búšenie srdca, plytké dýchanie, svalové napätie"
+                ]
+            },
+            {
+                id: "schizofrenia",
+                fileName: "Schizofrénia.info",
+                title: "Schizofrénia a psychotické poruchy",
+                description: "Komplexné neurologické stavy, ktoré menia spôsob, akým mozog spracováva realitu, zmyslové vnemy a myšlienkové procesy.",
+                traits: [
+                    "Odlišné vnímanie reality (halucinácie, bludy)",
+                    "Zmeny v organizácii myšlienok, reči a motivácii"
+                ]
+            },
+            {
+                id: "disociacia",
+                fileName: "Disociatívne_poruchy.info",
+                title: "Disociatívne poruchy (DID, OSDD)",
+                description: "Obranný mechanizmus mozgu, pri ktorom dochádza k narušeniu plynulého prepojenia medzi myšlienkami, pamäťou, okolím a identitou.",
+                traits: [
+                    "Pocit odpojenia od vlastného tela (depersonalizácia) alebo okolia (derealizácia)",
+                    "Výpadky pamäti (disociatívna amnézia) alebo prítomnosť oddelených stavov identity"
+                ]
+            },
+            {
+                id: "osobnost",
+                fileName: "Poruchy_osobnosti.info",
+                title: "Poruchy osobnosti (napr. Hraničná - BPD)",
+                description: "Dlhodobé vzorce prežívania, myslenia a správania, ktoré sa výrazne odlišujú od bežných očakávaní a ovplyvňujú vzťahy aj vnímanie seba.",
+                traits: [
+                    "Intenzívne a rýchlo sa meniace emócie, strach z opustenia (typické pre BPD)",
+                    "Čiernobiele videnie situácií a citlivosť na odmietnutie"
+                ]
+            }
+        ]
     }
+];
 
-    // Spustenie vykreslenia po načítaní stránky
-    renderTree();
-</script>
-</body>
-</html>
