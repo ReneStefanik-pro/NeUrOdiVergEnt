@@ -19,7 +19,7 @@
             --shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
         }
 
-        /* Automatický tmavý režim podľa nastavenia systému (Apple štýl) */
+        /* Automatický tmavý režim podľa systému (Apple štýl) */
         @media (prefers-color-scheme: dark) {
             :root {
                 --primary: #0A84FF;
@@ -33,6 +33,36 @@
                 --hover-bg: rgba(10, 132, 255, 0.15);
                 --header-glass: rgba(0, 0, 0, 0.82);
                 --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            }
+        }
+
+        /* Čistý vzhľad pre predvolený export do PDF (Tlač) */
+        @media print {
+            .top-bar, .actions, .export-section, #quiz-selector-group, .disclaimer {
+                display: none !important;
+            }
+            body {
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                padding: 0;
+            }
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #CCCCCC !important;
+                break-inside: avoid;
+                margin-bottom: 14px;
+                padding: 16px;
+            }
+            #result-box {
+                display: block !important;
+                border: 2px solid #007AFF !important;
+            }
+            input[type="text"] {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                font-weight: bold;
+                color: #000000 !important;
             }
         }
 
@@ -175,20 +205,55 @@
         .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
 
         .btn {
-            padding: 14px 22px;
-            font-size: 0.98rem;
+            padding: 14px 20px;
+            font-size: 0.95rem;
             font-weight: 600;
             border: none;
             border-radius: 12px;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: opacity 0.2s, transform 0.1s;
+            text-align: center;
         }
 
+        .btn:hover { opacity: 0.9; }
+        .btn:active { transform: scale(0.99); }
+
         .btn-primary { background: var(--primary); color: #FFFFFF; flex: 2; }
-        .btn-primary:hover { background: var(--primary-hover); }
         .btn-secondary { background: var(--pill-bg); color: var(--text); border: 1px solid var(--border); flex: 1; }
-        .btn-export { background: #34C759; color: #FFFFFF; width: 100%; margin-top: 18px; }
-        .btn-export:hover { background: #28A745; }
+
+        /* Štýly pre sekciu exportov */
+        .export-section {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-pdf-default {
+            background: var(--primary);
+            color: #FFFFFF;
+            width: 100%;
+            font-size: 1.05rem;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .export-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 10px;
+        }
+
+        .btn-sub-export {
+            background: var(--pill-bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 11px 12px;
+            font-size: 0.88rem;
+        }
+
+        .btn-sub-export:hover {
+            border-color: var(--primary);
+        }
 
         #result-box { display: none; }
         .score-highlight { font-size: 2rem; font-weight: 700; color: var(--primary); margin: 8px 0; }
@@ -235,7 +300,7 @@
 
     <div class="card">
         <h1>Databáza dotazníkov</h1>
-        <div class="field-group" style="margin-bottom: 18px;">
+        <div class="field-group" id="quiz-selector-group" style="margin-bottom: 18px;">
             <label for="quiz-selector">Vyberte dotazník z databázy:</label>
             <select id="quiz-selector" onchange="loadSelectedQuiz()"></select>
         </div>
@@ -256,10 +321,11 @@
         </div>
 
         <div class="field-group">
-            <label for="user-note"> poznámka :</label>
+            <label for="user-note">Voliteľná poznámka (1 riadok do exportu):</label>
             <input type="text" id="user-note" placeholder="Napr. Vyplnené po náročnom pracovnom týždni...">
         </div>
     </div>
+
     <div class="card" id="quiz-header-card">
         <h2 id="quiz-title">Názov dotazníka</h2>
         <p id="quiz-desc" style="margin: 0; color: var(--muted);"></p>
@@ -280,7 +346,16 @@
         <h3 style="font-size: 1.05rem; margin-top: 20px;">Rozpis podľa oblastí:</h3>
         <div class="breakdown-grid" id="category-breakdown"></div>
         
-        <button type="button" class="btn btn-export" onclick="exportResults()">📥 Exportovať výsledky a odpovede (.txt)</button>
+        <div class="export-section">
+            <button type="button" class="btn btn-pdf-default" onclick="exportPDF()">🖨️ Uložiť ako PDF / Tlač (Predvolené)</button>
+            <div class="export-grid">
+                <button type="button" class="btn btn-sub-export" onclick="exportTXT()">📄 Text (.txt)</button>
+                <button type="button" class="btn btn-sub-export" onclick="exportDOC()">📘 Word (.doc)</button>
+                <button type="button" class="btn btn-sub-export" onclick="exportCSV(';')">📊 Excel (.csv)</button>
+                <button type="button" class="btn btn-sub-export" onclick="exportCSV(',')">🍏 Numbers (.csv)</button>
+                <button type="button" class="btn btn-sub-export" onclick="exportJSON()">⚙️ JSON (.json)</button>
+            </div>
+        </div>
         
         <p class="disclaimer">
             <em>Upozornenie: Výsledky slúžia na osobnú sebareflexiu a orientačné sledovanie, nenahrádzajú klinickú diagnostiku.</em>
@@ -289,7 +364,6 @@
 </div>
 
 <script>
-    // Centrálna databáza, do ktorej sa registrujú jednotlivé .js súbory
     window.QUIZ_DATABASE = window.QUIZ_DATABASE || [];
 </script>
 
@@ -297,42 +371,31 @@
 <!-- 🟢 ZÓNA DATABÁZY DOTAZNÍKOV: SEM DOPĹŇAJTE NOVÉ .JS SÚBORY            -->
 <!-- ===================================================================== -->
 
-<!-- 01. ADHD -->
 <script src="dotazniky/01_adhd/maskovanie_50.js"></script>
 <script src="dotazniky/02_autizmus/maskovanie_catq.js"></script>
-
-
-<!-- 02. Autizmus -->
-<!-- <script src="dotazniky/02_autizmus/maskovanie_catq.js"></script> -->
-
-<!-- 03. AuDHD -->
-<!-- <script src="dotazniky/03_audhd/vnutorny_konflikt.js"></script> -->
-
-<!-- 04. Energia a vyhorenie -->
-<!-- <script src="dotazniky/04_energia_a_vyhorenie/autisticke_vyhorenie.js"></script> -->
 
 <!-- ===================================================================== -->
 <!-- 🔴 KONIEC ZÓNY DATABÁZY                                               -->
 <!-- ===================================================================== -->
 
-
 <script>
     let currentQuiz = null;
     let totalQuestionsCount = 0;
     let lastReportText = "";
+    let lastReportObject = null;
 
     window.addEventListener('DOMContentLoaded', () => {
         const selector = document.getElementById('quiz-selector');
         
         if (window.QUIZ_DATABASE.length === 0) {
-            selector.innerHTML = '<option>Chyba: Žiadny .js dotazník nebol načítaný</option>';
+            selector.innerHTML = '<option>Chyba: Žiadny .js dotazník nebol načítaný (skontrolujte cesty)</option>';
             return;
         }
 
         window.QUIZ_DATABASE.forEach((quiz, index) => {
             const opt = document.createElement('option');
             opt.value = index;
-            opt.textContent = quiz.title;
+            opt.textContent = quiz.group ? `[${quiz.group}] ${quiz.title}` : quiz.title;
             selector.appendChild(opt);
         });
 
@@ -352,7 +415,7 @@
         legendBox.innerHTML = "";
         currentQuiz.scaleLabels.forEach((label, idx) => {
             const span = document.createElement('span');
-            span.innerHTML = `<strong>${idx + 1}</strong> = ${label}`;
+            span.innerHTML = '<strong>' + (idx + 1) + '</strong> = ' + label;
             legendBox.appendChild(span);
         });
 
@@ -377,17 +440,17 @@
 
                 const textDiv = document.createElement('div');
                 textDiv.className = 'question-text';
-                textDiv.innerHTML = `<span class="question-num">${qNum}.</span> ${qText}`;
+                textDiv.innerHTML = '<span class="question-num">' + qNum + '.</span> ' + qText;
 
                 const scaleDiv = document.createElement('div');
                 scaleDiv.className = 'scale-options';
 
                 const maxScale = currentQuiz.scaleLabels.length;
                 for (let val = 1; val <= maxScale; val++) {
-                    const inputId = `q${qNum}_${val}`;
+                    const inputId = 'q' + qNum + '_' + val;
                     const radio = document.createElement('input');
                     radio.type = 'radio';
-                    radio.name = `q${qNum}`;
+                    radio.name = 'q' + qNum;
                     radio.id = inputId;
                     radio.value = val;
                     radio.dataset.category = catIdx;
@@ -413,14 +476,15 @@
 
         document.getElementById('result-box').style.display = 'none';
         lastReportText = "";
+        lastReportObject = null;
         updateProgress();
     }
 
     function updateProgress() {
         const answered = document.querySelectorAll('#dynamic-form input[type="radio"]:checked').length;
         const percent = totalQuestionsCount > 0 ? (answered / totalQuestionsCount) * 100 : 0;
-        document.getElementById('progress-fill').style.width = `${percent}%`;
-        document.getElementById('progress-text').textContent = `Vyplnené: ${answered} / ${totalQuestionsCount}`;
+        document.getElementById('progress-fill').style.width = percent + '%';
+        document.getElementById('progress-text').textContent = 'Vyplnené: ' + answered + ' / ' + totalQuestionsCount;
     }
 
     function calculateResults() {
@@ -429,7 +493,7 @@
         const checkedInputs = document.querySelectorAll('#dynamic-form input[type="radio"]:checked');
         if (checkedInputs.length < totalQuestionsCount) {
             const missing = totalQuestionsCount - checkedInputs.length;
-            if (!confirm(`Ešte ste nevyplnili ${missing} otázok. Chcete výsledok vypočítať aj z neúplného dotazníka?`)) {
+            if (!confirm('Ešte ste nevyplnili ' + missing + ' otázok. Chcete výsledok vypočítať aj z neúplného dotazníka?')) {
                 return;
             }
         }
@@ -448,16 +512,15 @@
             catScores[catIdx] += val;
         });
 
-        document.getElementById('total-score').textContent = `${totalScore} / ${maxTotalScore} bodov`;
+        document.getElementById('total-score').textContent = totalScore + ' / ' + maxTotalScore + ' bodov';
 
         const pctTotal = (totalScore / maxTotalScore) * 100;
-        let interpretation = currentQuiz.getInterpretation(totalScore, pctTotal);
+        const interpretation = currentQuiz.getInterpretation(totalScore, pctTotal);
         document.getElementById('interpretation-text').textContent = interpretation;
 
         const breakdownContainer = document.getElementById('category-breakdown');
         breakdownContainer.innerHTML = "";
 
-        // Údaje respondenta
         const fname = document.getElementById('user-fname').value.trim() || "Neuvedené";
         const lname = document.getElementById('user-lname').value.trim() || "Neuvedené";
         const clientId = document.getElementById('user-id').value.trim() || "Neuvedené";
@@ -466,60 +529,315 @@
 
         let reportLines = new Array(
             "====================================================================",
-            `DOTAZNÍK: ${currentQuiz.title.toUpperCase()}`,
-            `Dátum a čas: ${now}`,
+            "DOTAZNÍK: " + currentQuiz.title.toUpperCase(),
+            "Dátum a čas: " + now,
             "--------------------------------------------------------------------",
-            `Meno:       ${fname}`,
-            `Priezvisko: ${lname}`,
-            `ID / Kód:   ${clientId}`
+            "Meno:       " + fname,
+            "Priezvisko: " + lname,
+            "ID / Kód:   " + clientId
         );
 
         if (note) {
-            reportLines.push(`Poznámka:   ${note}`);
+            reportLines.push("Poznámka:   " + note);
         }
 
         reportLines.push(
             "====================================================================",
             "",
-            `CELKOVÉ SKÓRE: ${totalScore} / ${maxTotalScore} bodov (${Math.round(pctTotal)} %)`,
-            `VYHODNOTENIE:  ${interpretation}`,
+                <input type="text" id="user-lname" placeholder="Zadajte priezvisko">
+            </div>
+            <div class="field-group">
+                <label for="user-id">ID / Kód klienta</label>
+                <input type="text" id="user-id" placeholder="Napr. KL-2026-01">
+            </div>
+        </div>
+
+        <div class="field-group">
+            <label for="user-note">Voliteľná poznámka (1 riadok do exportu):</label>
+            <input type="text" id="user-note" placeholder="Napr. Vyplnené po náročnom pracovnom týždni...">
+        </div>
+    </div>
+
+    <div class="card" id="quiz-header-card">
+        <h2 id="quiz-title">Názov dotazníka</h2>
+        <p id="quiz-desc" style="margin: 0; color: var(--muted);"></p>
+        <div class="legend" id="quiz-legend"></div>
+    </div>
+
+    <form id="dynamic-form"></form>
+
+    <div class="actions">
+        <button type="button" class="btn btn-primary" onclick="calculateResults()">Vyhodnotiť dotazník</button>
+        <button type="button" class="btn btn-secondary" onclick="resetCurrentForm()">Vymazať odpovede</button>
+    </div>
+
+    <div class="card" id="result-box">
+        <h2>Výsledok vyhodnotenia</h2>
+        <div class="score-highlight" id="total-score">0 / 0 bodov</div>
+        <p id="interpretation-text"></p>
+        <h3 style="font-size: 1.05rem; margin-top: 20px;">Rozpis podľa oblastí:</h3>
+        <div class="breakdown-grid" id="category-breakdown"></div>
+        
+        <div class="export-section">
+            <button type="button" class="btn btn-pdf-default" onclick="exportPDF()">🖨️ Uložiť ako PDF / Tlač (Predvolené)</button>
+            <div class="export-grid">
+                <button type="button" class="btn btn-sub-export" onclick="exportTXT()">📄 Text (.txt)</button>
+                <button type="button" class="btn btn-sub-export" onclick="exportDOC()">📘 Word (.doc)</button>
+                <button type="button" class="btn btn-sub-export" onclick="exportCSV(';')">📊 Excel (.csv)</button>
+                <button type="button" class="btn btn-sub-export" onclick="exportCSV(',')">🍏 Numbers (.csv)</button>
+                <button type="button" class="btn btn-sub-export" onclick="exportJSON()">⚙️ JSON (.json)</button>
+            </div>
+        </div>
+        
+        <p class="disclaimer">
+            <em>Upozornenie: Výsledky slúžia na osobnú sebareflexiu a orientačné sledovanie, nenahrádzajú klinickú diagnostiku.</em>
+        </p>
+    </div>
+</div>
+
+<script>
+    window.QUIZ_DATABASE = window.QUIZ_DATABASE || [];
+</script>
+
+<!-- ===================================================================== -->
+<!-- 🟢 ZÓNA DATABÁZY DOTAZNÍKOV: SEM DOPĹŇAJTE NOVÉ .JS SÚBORY            -->
+<!-- ===================================================================== -->
+
+<script src="dotazniky/01_adhd/maskovanie_50.js"></script>
+<script src="dotazniky/02_autizmus/maskovanie_catq.js"></script>
+
+<!-- ===================================================================== -->
+<!-- 🔴 KONIEC ZÓNY DATABÁZY                                               -->
+<!-- ===================================================================== -->
+
+<script>
+    let currentQuiz = null;
+    let totalQuestionsCount = 0;
+    let lastReportText = "";
+    let lastReportObject = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const selector = document.getElementById('quiz-selector');
+        
+        if (window.QUIZ_DATABASE.length === 0) {
+            selector.innerHTML = '<option>Chyba: Žiadny .js dotazník nebol načítaný (skontrolujte cesty)</option>';
+            return;
+        }
+
+        window.QUIZ_DATABASE.forEach((quiz, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.textContent = quiz.group ? '[' + quiz.group + '] ' + quiz.title : quiz.title;
+            selector.appendChild(opt);
+        });
+
+        loadSelectedQuiz();
+    });
+
+    function loadSelectedQuiz() {
+        const index = document.getElementById('quiz-selector').value;
+        currentQuiz = window.QUIZ_DATABASE[index];
+        if (!currentQuiz) return;
+
+        document.getElementById('quiz-title').textContent = currentQuiz.title;
+        document.getElementById('quiz-desc').textContent = currentQuiz.description;
+        document.getElementById('active-quiz-label').textContent = currentQuiz.shortTitle || currentQuiz.title;
+
+        const legendBox = document.getElementById('quiz-legend');
+        legendBox.innerHTML = "";
+        currentQuiz.scaleLabels.forEach((label, idx) => {
+            const span = document.createElement('span');
+            span.innerHTML = '<strong>' + (idx + 1) + '</strong> = ' + label;
+            legendBox.appendChild(span);
+        });
+
+        const form = document.getElementById('dynamic-form');
+        form.innerHTML = "";
+        totalQuestionsCount = 0;
+
+        currentQuiz.categories.forEach((cat, catIdx) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+
+            const title = document.createElement('h2');
+            title.textContent = cat.name;
+            card.appendChild(title);
+
+            cat.questions.forEach((qText) => {
+                totalQuestionsCount++;
+                const qNum = totalQuestionsCount;
+
+                const item = document.createElement('div');
+                item.className = 'question-item';
+
+                const textDiv = document.createElement('div');
+                textDiv.className = 'question-text';
+                textDiv.innerHTML = '<span class="question-num">' + qNum + '.</span> ' + qText;
+
+                const scaleDiv = document.createElement('div');
+                scaleDiv.className = 'scale-options';
+
+                const maxScale = currentQuiz.scaleLabels.length;
+                for (let val = 1; val <= maxScale; val++) {
+                    const inputId = 'q' + qNum + '_' + val;
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'q' + qNum;
+                    radio.id = inputId;
+                    radio.value = val;
+                    radio.dataset.category = catIdx;
+                    radio.dataset.qtext = qText;
+                    radio.addEventListener('change', updateProgress);
+
+                    const label = document.createElement('label');
+                    label.className = 'scale-label';
+                    label.htmlFor = inputId;
+                    label.textContent = val;
+
+                    scaleDiv.appendChild(radio);
+                    scaleDiv.appendChild(label);
+                }
+
+                item.appendChild(textDiv);
+                item.appendChild(scaleDiv);
+                card.appendChild(item);
+            });
+
+            form.appendChild(card);
+        });
+
+        document.getElementById('result-box').style.display = 'none';
+        lastReportText = "";
+        lastReportObject = null;
+        updateProgress();
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('#dynamic-form input[type="radio"]:checked').length;
+        const percent = totalQuestionsCount > 0 ? (answered / totalQuestionsCount) * 100 : 0;
+        document.getElementById('progress-fill').style.width = percent + '%';
+        document.getElementById('progress-text').textContent = 'Vyplnené: ' + answered + ' / ' + totalQuestionsCount;
+    }
+    function calculateResults() {
+        if (!currentQuiz) return;
+
+        const checkedInputs = document.querySelectorAll('#dynamic-form input[type="radio"]:checked');
+        if (checkedInputs.length < totalQuestionsCount) {
+            const missing = totalQuestionsCount - checkedInputs.length;
+            if (!confirm('Ešte ste nevyplnili ' + missing + ' otázok. Chcete výsledok vypočítať aj z neúplného dotazníka?')) {
+                return;
+            }
+        }
+
+        const maxScale = currentQuiz.scaleLabels.length;
+        const maxTotalScore = totalQuestionsCount * maxScale;
+        let totalScore = 0;
+
+        const catScores = new Array(currentQuiz.categories.length).fill(0);
+        const catMax = currentQuiz.categories.map(c => c.questions.length * maxScale);
+
+        checkedInputs.forEach(input => {
+            const val = parseInt(input.value, 10);
+            const catIdx = parseInt(input.dataset.category, 10);
+            totalScore += val;
+            catScores[catIdx] += val;
+        });
+
+        document.getElementById('total-score').textContent = totalScore + ' / ' + maxTotalScore + ' bodov';
+
+        const pctTotal = (totalScore / maxTotalScore) * 100;
+        const interpretation = currentQuiz.getInterpretation(totalScore, pctTotal);
+        document.getElementById('interpretation-text').textContent = interpretation;
+
+        const breakdownContainer = document.getElementById('category-breakdown');
+        breakdownContainer.innerHTML = "";
+
+        const fname = document.getElementById('user-fname').value.trim() || "Neuvedené";
+        const lname = document.getElementById('user-lname').value.trim() || "Neuvedené";
+        const clientId = document.getElementById('user-id').value.trim() || "Neuvedené";
+        const note = document.getElementById('user-note').value.trim();
+        const now = new Date().toLocaleString('sk-SK');
+
+        let reportLines = [
+            "====================================================================",
+            "DOTAZNÍK: " + currentQuiz.title.toUpperCase(),
+            "Dátum a čas: " + now,
+            "--------------------------------------------------------------------",
+            "Meno:       " + fname,
+            "Priezvisko: " + lname,
+            "ID / Kód:   " + clientId
+        ];
+
+        if (note) {
+            reportLines.push("Poznámka:   " + note);
+        }
+
+        reportLines.push(
+            "====================================================================",
+            "",
+            "CELKOVÉ SKÓRE: " + totalScore + " / " + maxTotalScore + " bodov (" + Math.round(pctTotal) + " %)",
+            "VYHODNOTENIE:  " + interpretation,
             "",
             "ROZPIS PODĽA OBLASTÍ:",
             "--------------------------------------------------------------------"
         );
 
+        const jsonCategories = [];
+
         currentQuiz.categories.forEach((cat, idx) => {
             const div = document.createElement('div');
             div.className = 'breakdown-item';
             const pct = Math.round((catScores[idx] / catMax[idx]) * 100);
-            
-            // Načíta vlastné vyhodnotenie kategórie priamo z .js súboru (ak existuje)
-            const catNote = typeof currentQuiz.getCategoryNote === 'function' 
-                ? `<div style="margin-top:6px; font-size:0.84rem; color:var(--primary); font-weight:500;">${currentQuiz.getCategoryNote(idx, catScores[idx], catMax[idx])}</div>` 
+            const rawNote = typeof currentQuiz.getCategoryNote === 'function'
+                ? currentQuiz.getCategoryNote(idx, catScores[idx], catMax[idx])
                 : "";
 
-            const plainNote = typeof currentQuiz.getCategoryNote === 'function'
-                ? ` -> ${currentQuiz.getCategoryNote(idx, catScores[idx], catMax[idx])}`
+            const catNoteHtml = rawNote
+                ? '<div style="margin-top:6px; font-size:0.84rem; color:var(--primary); font-weight:500;">' + rawNote + '</div>'
                 : "";
 
-            div.innerHTML = `<strong>${cat.name}</strong><br>${catScores[idx]} / ${catMax[idx]} bodov (${pct} %)${catNote}`;
+            div.innerHTML = '<strong>' + cat.name + '</strong><br>' + catScores[idx] + ' / ' + catMax[idx] + ' bodov (' + pct + ' %)' + catNoteHtml;
             breakdownContainer.appendChild(div);
 
-            reportLines.push(`${cat.name}: ${catScores[idx]} / ${catMax[idx]} bodov (${pct} %)${plainNote}`);
-        });
+            reportLines.push(cat.name + ': ' + catScores[idx] + ' / ' + catMax[idx] + ' bodov (' + pct + ' %)' + (rawNote ? ' -> ' + rawNote : ''));
 
+            jsonCategories.push({
+                name: cat.name,
+                score: catScores[idx],
+                maxScore: catMax[idx],
+                percentage: pct,
+                evaluation: rawNote
+            });
+        });
 
         reportLines.push("");
         reportLines.push("DETAILNÉ ODPOVEDE:");
         reportLines.push("--------------------------------------------------------------------");
 
+        const jsonAnswers = [];
+
         for (let i = 1; i <= totalQuestionsCount; i++) {
-            const selected = document.querySelector(`input[name="q${i}"]:checked`);
+            const selected = document.querySelector('input[name="q' + i + '"]:checked');
             if (selected) {
-                const labelText = currentQuiz.scaleLabels[parseInt(selected.value, 10) - 1];
-                reportLines.push(`${i}. [${selected.value}/${maxScale} - ${labelText}] ${selected.dataset.qtext}`);
+                const valNum = parseInt(selected.value, 10);
+                const labelText = currentQuiz.scaleLabels[valNum - 1];
+                reportLines.push(i + '. [' + valNum + '/' + maxScale + ' - ' + labelText + '] ' + selected.dataset.qtext);
+                jsonAnswers.push({
+                    number: i,
+                    question: selected.dataset.qtext,
+                    score: valNum,
+                    maxScale: maxScale,
+                    label: labelText
+                });
             } else {
-                reportLines.push(`${i}. [Nevyplnené]`);
+                reportLines.push(i + '. [Nevyplnené]');
+                jsonAnswers.push({
+                    number: i,
+                    question: null,
+                    score: null,
+                    maxScale: maxScale,
+                    label: "Nevyplnené"
+                });
             }
         }
 
@@ -527,37 +845,125 @@
         reportLines.push("====================================================================");
         lastReportText = reportLines.join("\n");
 
+        lastReportObject = {
+            exportDate: new Date().toISOString(),
+            quizId: currentQuiz.id,
+            quizTitle: currentQuiz.title,
+            respondent: {
+                firstName: fname,
+                lastName: lname,
+                clientId: clientId,
+                note: note
+            },
+            summary: {
+                totalScore: totalScore,
+                maxTotalScore: maxTotalScore,
+                percentage: Math.round(pctTotal),
+                interpretation: interpretation
+            },
+            categories: jsonCategories,
+            answers: jsonAnswers
+        };
+
         const resultBox = document.getElementById('result-box');
         resultBox.style.display = 'block';
-resultBox.scrollIntoView({ behavior: 'smooth' });
-}
-function exportResults() {
-if (!lastReportText) return;
-const blob = new Blob([lastReportText], { type: "text/plain;charset=utf-8" });
-const url = URL.createObjectURL(blob);
-const link = document.createElement("a");
-const rawId = document.getElementById('user-id').value.trim();
-const rawLname = document.getElementById('user-lname').value.trim();
-const prefix = rawId || rawLname || "Export";
-const safePrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, "_");
-const dateStr = new Date().toISOString().slice(0, 10);
-link.href = url;
-// Spätné apostrofy sú nutné, aby sa do názvu súboru vložili premenné
-link.download = `${safePrefix}_${currentQuiz.id}_${dateStr}.txt`;
-document.body.appendChild(link);
-link.click();
-document.body.removeChild(link);
-URL.revokeObjectURL(url);
-}
-function resetCurrentForm() {
-if (confirm("Naozaj chcete vymazať všetky odpovede v tomto dotazníku?")) {
-document.getElementById('dynamic-form').reset();
-updateProgress();
-lastReportText = "";
-document.getElementById('result-box').style.display = 'none';
-window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-}
+        resultBox.scrollIntoView({ behavior: 'smooth' });
+    }
+    function getExportFilename(ext) {
+        const rawId = document.getElementById('user-id').value.trim();
+        const rawLname = document.getElementById('user-lname').value.trim();
+        const prefix = rawId || rawLname || "Export";
+        const safePrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, "_");
+        const dateStr = new Date().toISOString().slice(0, 10);
+        return safePrefix + "_" + currentQuiz.id + "_" + dateStr + "." + ext;
+    }
+
+    function triggerDownload(blob, ext) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = getExportFilename(ext);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    function exportPDF() {
+        window.print();
+    }
+
+    function exportTXT() {
+        if (!lastReportText) return;
+        const blob = new Blob([lastReportText], { type: "text/plain;charset=utf-8" });
+        triggerDownload(blob, "txt");
+    }
+
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function exportDOC() {
+        if (!lastReportText) return;
+        const htmlContent =
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Výsledok dotazníka</title></head>' +
+            '<body style="font-family:Arial,sans-serif;line-height:1.5;">' +
+            '<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;">' + escapeHtml(lastReportText) + '</pre>' +
+            '</body></html>';
+        const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+        triggerDownload(blob, "doc");
+    }
+
+    function exportCSV(separator) {
+        if (!lastReportObject) return;
+        const r = lastReportObject.respondent;
+        const now = new Date().toLocaleString('sk-SK');
+        const clean = (str) => '"' + String(str || "").replace(/"/g, '""') + '"';
+
+        let rows = [
+            ["Dátum", "ID", "Meno", "Priezvisko", "Dotazník", "Poznámka", "Otázka č.", "Otázka", "Body", "Hodnotenie"].join(separator)
+        ];
+
+        lastReportObject.answers.forEach(ans => {
+            rows.push([
+                clean(now),
+                clean(r.clientId),
+                clean(r.firstName),
+                clean(r.lastName),
+                clean(lastReportObject.quizTitle),
+                clean(r.note),
+                ans.number,
+                clean(ans.question),
+                ans.score !== null ? ans.score : "",
+                clean(ans.label)
+            ].join(separator));
+        });
+
+        const blob = new Blob(['\ufeff' + rows.join("\n")], { type: 'text/csv;charset=utf-8;' });
+        triggerDownload(blob, "csv");
+    }
+
+    function exportJSON() {
+        if (!lastReportObject) return;
+        const jsonString = JSON.stringify(lastReportObject, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
+        triggerDownload(blob, "json");
+    }
+
+    function resetCurrentForm() {
+        if (confirm("Naozaj chcete vymazať všetky odpovede v tomto dotazníku?")) {
+            document.getElementById('dynamic-form').reset();
+            updateProgress();
+            lastReportText = "";
+            lastReportObject = null;
+            document.getElementById('result-box').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
 </script>
 </body>
 </html>
