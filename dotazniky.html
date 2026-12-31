@@ -38,7 +38,7 @@
 
         /* Čistý vzhľad pre predvolený export do PDF (Tlač) */
         @media print {
-            .top-bar, .actions, .export-section, #quiz-selector-group, .disclaimer {
+            .top-bar, .actions, .export-section, #quiz-selector-group, .quiz-info, .disclaimer {
                 display: none !important;
             }
             body {
@@ -144,7 +144,7 @@
             border: 1px solid var(--border);
             background: var(--pill-bg);
             color: var(--text);
-            font-size: 0.95rem;
+            font-size: 1rem; /* pod 16px iPhone pri ťuknutí priblíži stránku */
             font-family: inherit;
             outline: none;
             transition: border-color 0.2s;
@@ -164,6 +164,10 @@
         }
 
         .legend span { background: var(--pill-bg); padding: 4px 10px; border-radius: 8px; }
+
+        /* Zvýraznený box s popisom dotazníka */
+        .quiz-info { background: var(--hover-bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; }
+        .quiz-info p { margin: 4px 0 0; }
 
         .question-item {
             padding: 15px 0;
@@ -286,7 +290,8 @@
 </head>
 <body>
 <div class="container">
-        <div class="top-bar">
+    <!-- Horná lišta s návratom a priebehom vyplnenia -->
+    <div class="top-bar">
         <div style="display: flex; align-items: center; gap: 16px;">
             <a href="index.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--pill-bg); border: 1px solid var(--border); border-radius: 8px; color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.85rem; white-space: nowrap;">
                 ← Úvod
@@ -301,12 +306,17 @@
         </div>
     </div>
 
-
     <div class="card">
         <h1>Databáza dotazníkov</h1>
         <div class="field-group" id="quiz-selector-group" style="margin-bottom: 18px;">
             <label for="quiz-selector">Vyberte dotazník z databázy:</label>
             <select id="quiz-selector" onchange="loadSelectedQuiz()"></select>
+        </div>
+
+        <!-- Box s popisom vybraného dotazníka -->
+        <div class="quiz-info">
+            <strong>Na čo slúži</strong>
+            <p id="quiz-desc"></p>
         </div>
 
         <div class="form-grid">
@@ -332,7 +342,6 @@
 
     <div class="card" id="quiz-header-card">
         <h2 id="quiz-title">Názov dotazníka</h2>
-        <p id="quiz-desc" style="margin: 0; color: var(--muted);"></p>
         <div class="legend" id="quiz-legend"></div>
     </div>
 
@@ -375,6 +384,7 @@
 <!-- 🟢 ZÓNA DATABÁZY DOTAZNÍKOV: SEM DOPĹŇAJTE NOVÉ .JS SÚBORY            -->
 <!-- ===================================================================== -->
 
+<script src="dotazniky/popisy.js"></script>
 <script src="dotazniky/test.js"></script>
 <script src="dotazniky/01_adhd/maskovanie_50.js"></script>
 <script src="dotazniky/02_autizmus/maskovanie_catq.js"></script>
@@ -390,33 +400,53 @@
     let lastReportText = "";
     let lastReportObject = null;
 
+    // Vráti krátky názov a popis dotazníka z popisy.js (alebo prázdny objekt)
+    const getInfo = quiz => (window.QUIZ_POPISY || {})[quiz.id] || {};
+
+    // Po načítaní stránky naplní výber dotazníkov
     window.addEventListener('DOMContentLoaded', () => {
         const selector = document.getElementById('quiz-selector');
         selector.innerHTML = "";
-        
+
         if (window.QUIZ_DATABASE.length === 0) {
             selector.innerHTML = '<option>Chyba: Žiadny .js dotazník nebol načítaný (skontrolujte cesty)</option>';
             return;
         }
 
+        // Krátke názvy rozdelené do skupín
+        const groups = {};
         window.QUIZ_DATABASE.forEach((quiz, index) => {
             const opt = document.createElement('option');
             opt.value = index;
-            opt.textContent = quiz.group ? '[' + quiz.group + '] ' + quiz.title : quiz.title;
-            selector.appendChild(opt);
+            opt.textContent = getInfo(quiz).nazov || quiz.shortTitle || quiz.title;
+
+            // Dotazník bez skupiny ide priamo do zoznamu
+            if (!quiz.group) {
+                selector.appendChild(opt);
+                return;
+            }
+            if (!groups[quiz.group]) {
+                groups[quiz.group] = document.createElement('optgroup');
+                groups[quiz.group].label = quiz.group;
+                selector.appendChild(groups[quiz.group]);
+            }
+            groups[quiz.group].appendChild(opt);
         });
 
         loadSelectedQuiz();
     });
 
+    // Vykreslí vybraný dotazník s popisom, škálou a otázkami
     function loadSelectedQuiz() {
         const index = document.getElementById('quiz-selector').value;
         currentQuiz = window.QUIZ_DATABASE[index];
         if (!currentQuiz) return;
 
+        const info = getInfo(currentQuiz);
         document.getElementById('quiz-title').textContent = currentQuiz.title;
-        document.getElementById('quiz-desc').textContent = currentQuiz.description;
-        document.getElementById('active-quiz-label').textContent = currentQuiz.shortTitle || currentQuiz.title;
+        // Ak popis v popisy.js chýba, použije sa pôvodný z dotazníka
+        document.getElementById('quiz-desc').textContent = info.popis || currentQuiz.description;
+        document.getElementById('active-quiz-label').textContent = info.nazov || currentQuiz.shortTitle || currentQuiz.title;
 
         const legendBox = document.getElementById('quiz-legend');
         legendBox.innerHTML = "";
@@ -487,12 +517,15 @@
         updateProgress();
     }
 
+    // Aktualizuje ukazovateľ priebehu
     function updateProgress() {
         const answered = document.querySelectorAll('#dynamic-form input[type="radio"]:checked').length;
         const percent = totalQuestionsCount > 0 ? (answered / totalQuestionsCount) * 100 : 0;
         document.getElementById('progress-fill').style.width = percent + '%';
         document.getElementById('progress-text').textContent = 'Vyplnené: ' + answered + ' / ' + totalQuestionsCount;
     }
+
+    // Spočíta body, zobrazí výsledok a pripraví dáta na export
     function calculateResults() {
         if (!currentQuiz) return;
 
@@ -644,6 +677,8 @@
         resultBox.style.display = 'block';
         resultBox.scrollIntoView({ behavior: 'smooth' });
     }
+
+    // Zostaví názov exportovaného súboru
     function getExportFilename(ext) {
         const rawId = document.getElementById('user-id').value.trim();
         const rawLname = document.getElementById('user-lname').value.trim();
@@ -653,6 +688,7 @@
         return safePrefix + "_" + currentQuiz.id + "_" + dateStr + "." + ext;
     }
 
+    // Spustí stiahnutie súboru
     function triggerDownload(blob, ext) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -664,16 +700,19 @@
         URL.revokeObjectURL(url);
     }
 
+    // Export do PDF cez tlač
     function exportPDF() {
         window.print();
     }
 
+    // Export do textového súboru
     function exportTXT() {
         if (!lastReportText) return;
         const blob = new Blob([lastReportText], { type: "text/plain;charset=utf-8" });
         triggerDownload(blob, "txt");
     }
 
+    // Ošetrí špeciálne znaky pre HTML
     function escapeHtml(str) {
         return String(str || "")
             .replace(/&/g, "&amp;")
@@ -682,6 +721,7 @@
             .replace(/"/g, "&quot;");
     }
 
+    // Export do Wordu
     function exportDOC() {
         if (!lastReportText) return;
         const htmlContent =
@@ -693,6 +733,7 @@
         triggerDownload(blob, "doc");
     }
 
+    // Export do CSV pre Excel alebo Numbers
     function exportCSV(separator) {
         if (!lastReportObject) return;
         const r = lastReportObject.respondent;
@@ -722,6 +763,7 @@
         triggerDownload(blob, "csv");
     }
 
+    // Export do JSON
     function exportJSON() {
         if (!lastReportObject) return;
         const jsonString = JSON.stringify(lastReportObject, null, 2);
@@ -729,6 +771,7 @@
         triggerDownload(blob, "json");
     }
 
+    // Vymaže odpovede v aktuálnom dotazníku
     function resetCurrentForm() {
         if (confirm("Naozaj chcete vymazať všetky odpovede v tomto dotazníku?")) {
             document.getElementById('dynamic-form').reset();
