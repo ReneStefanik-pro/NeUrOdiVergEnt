@@ -542,7 +542,8 @@ const prefix = rawId || rawLname || "Export";
 const safePrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, "_");
 const dateStr = new Date().toISOString().slice(0, 10);
 link.href = url;
-link.download = ${safePrefix}_${currentQuiz.id}_${dateStr}.txt;
+// Spätné apostrofy sú nutné, aby sa do názvu súboru vložili premenné
+link.download = `${safePrefix}_${currentQuiz.id}_${dateStr}.txt`;
 document.body.appendChild(link);
 link.click();
 document.body.removeChild(link);
