@@ -286,13 +286,21 @@
 </head>
 <body>
 <div class="container">
-    <div class="top-bar">
-        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-        <div class="progress-text">
-            <span id="active-quiz-label">Načítavam databázu...</span>
-            <span id="progress-text">Vyplnené: 0 / 0</span>
+        <div class="top-bar">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <a href="index.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--pill-bg); border: 1px solid var(--border); border-radius: 8px; color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.85rem; white-space: nowrap;">
+                ← Úvod
+            </a>
+            <div style="flex: 1;">
+                <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+                <div class="progress-text">
+                    <span id="active-quiz-label">Načítavam databázu...</span>
+                    <span id="progress-text">Vyplnené: 0 / 0</span>
+                </div>
+            </div>
         </div>
     </div>
+
 
     <div class="card">
         <h1>Databáza dotazníkov</h1>
