@@ -1,302 +1,77 @@
 <!DOCTYPE html>
 <html lang="sk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diagnostický & Sebapoznávací Portál</title>
-    <style>
-        :root {
-            --primary: #007AFF;
-            --primary-hover: #0056B3;
-            --bg: #F5F5F7;
-            --card: #FFFFFF;
-            --text: #1D1D1F;
-            --muted: #86868B;
-            --border: #D2D2D7;
-            --pill-bg: #F2F2F7;
-            --hover-bg: rgba(0, 122, 255, 0.08);
-            --header-glass: rgba(245, 245, 247, 0.85);
-            --shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-        }
-
-        /* Automatický tmavý režim podľa systému (Apple štýl) */
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --primary: #0A84FF;
-                --primary-hover: #409CFF;
-                --bg: #000000;
-                --card: #1C1C1E;
-                --text: #F5F5F7;
-                --muted: #98989D;
-                --border: #38383A;
-                --pill-bg: #2C2C2E;
-                --hover-bg: rgba(10, 132, 255, 0.15);
-                --header-glass: rgba(0, 0, 0, 0.82);
-                --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-            }
-        }
-
-        /* Čistý vzhľad pre predvolený export do PDF (Tlač) */
-        @media print {
-            .top-bar, .actions, .export-section, #quiz-selector-group, .quiz-info, .disclaimer {
-                display: none !important;
-            }
-            body {
-                background: #FFFFFF !important;
-                color: #000000 !important;
-                padding: 0;
-            }
-            .card {
-                box-shadow: none !important;
-                border: 1px solid #CCCCCC !important;
-                break-inside: avoid;
-                margin-bottom: 14px;
-                padding: 16px;
-            }
-            #result-box {
-                display: block !important;
-                border: 2px solid #007AFF !important;
-            }
-            input[type="text"] {
-                border: none !important;
-                background: transparent !important;
-                padding: 0 !important;
-                font-weight: bold;
-                color: #000000 !important;
-            }
-        }
-
-        * { box-sizing: border-box; }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            line-height: 1.6;
-            margin: 0;
-            padding: 0 20px 50px 20px;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .container { max-width: 880px; margin: 0 auto; }
-
-        .top-bar {
-            position: sticky;
-            top: 0;
-            background: var(--header-glass);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            padding: 12px 0;
-            z-index: 100;
-            border-bottom: 1px solid var(--border);
-            margin-bottom: 24px;
-        }
-
-        .progress-track {
-            background: var(--pill-bg);
-            height: 6px;
-            border-radius: 3px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            background: var(--primary);
-            height: 100%;
-            width: 0%;
-            transition: width 0.2s ease;
-        }
-
-        .progress-text {
-            font-size: 0.82rem;
-            color: var(--muted);
-            margin-top: 5px;
-            display: flex;
-            justify-content: space-between;
-            font-weight: 500;
-        }
-
-        .card {
-            background: var(--card);
-            padding: 26px;
-            border-radius: 16px;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border);
-            margin-bottom: 20px;
-        }
-
-        h1 { margin: 0 0 8px 0; font-size: 1.65rem; letter-spacing: -0.02em; }
-        h2 { margin: 0 0 16px 0; font-size: 1.2rem; color: var(--primary); letter-spacing: -0.01em; }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 14px;
-            margin-bottom: 14px;
-        }
-
-        .field-group { display: flex; flex-direction: column; gap: 6px; }
-        .field-group label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-
-        input[type="text"], select {
-            width: 100%;
-            padding: 11px 14px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--pill-bg);
-            color: var(--text);
-            font-size: 1rem; /* pod 16px iPhone pri ťuknutí priblíži stránku */
-            font-family: inherit;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        input[type="text"]:focus, select:focus { border-color: var(--primary); }
-
-        .legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 16px;
-            padding-top: 16px;
-            border-top: 1px solid var(--border);
-            font-size: 0.85rem;
-            color: var(--muted);
-        }
-
-        .legend span { background: var(--pill-bg); padding: 4px 10px; border-radius: 8px; }
-
-        /* Zvýraznený box s popisom dotazníka */
-        .quiz-info { background: var(--hover-bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; }
-        .quiz-info p { margin: 4px 0 0; }
-
-        .question-item {
-            padding: 15px 0;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .question-item:last-child { border-bottom: none; padding-bottom: 0; }
-        .question-text { font-size: 0.96rem; }
-        .question-num { color: var(--primary); font-weight: 700; margin-right: 6px; }
-
-        .scale-options { display: flex; gap: 8px; align-items: center; }
-
-        .scale-label {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 40px;
-            height: 40px;
-            background: var(--pill-bg);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: all 0.15s ease;
-            user-select: none;
-        }
-
-        .scale-label:hover { border-color: var(--primary); background: var(--hover-bg); }
-        input[type="radio"] { display: none; }
-        input[type="radio"]:checked + .scale-label {
-            background: var(--primary);
-            color: #FFFFFF;
-            border-color: var(--primary);
-        }
-
-        .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
-
-        .btn {
-            padding: 14px 20px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            border: none;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: opacity 0.2s, transform 0.1s;
-            text-align: center;
-        }
-
-        .btn:hover { opacity: 0.9; }
-        .btn:active { transform: scale(0.99); }
-
-        .btn-primary { background: var(--primary); color: #FFFFFF; flex: 2; }
-        .btn-secondary { background: var(--pill-bg); color: var(--text); border: 1px solid var(--border); flex: 1; }
-
-        .export-section {
-            margin-top: 24px;
-            padding-top: 20px;
-            border-top: 1px solid var(--border);
-        }
-
-        .btn-pdf-default {
-            background: var(--primary);
-            color: #FFFFFF;
-            width: 100%;
-            font-size: 1.05rem;
-            padding: 16px;
-            margin-bottom: 12px;
-        }
-
-        .export-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-            gap: 10px;
-        }
-
-        .btn-sub-export {
-            background: var(--pill-bg);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 11px 12px;
-            font-size: 0.88rem;
-        }
-
-        .btn-sub-export:hover { border-color: var(--primary); }
-
-        #result-box { display: none; }
-        .score-highlight { font-size: 2rem; font-weight: 700; color: var(--primary); margin: 8px 0; }
-
-        .breakdown-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-            gap: 12px;
-            margin-top: 16px;
-        }
-
-        .breakdown-item {
-            background: var(--pill-bg);
-            padding: 14px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            font-size: 0.9rem;
-        }
-
-        .disclaimer {
-            font-size: 0.82rem;
-            color: var(--muted);
-            margin-top: 20px;
-            padding-top: 14px;
-            border-top: 1px solid var(--border);
-        }
-
-        @media (min-width: 680px) {
-            .question-item { flex-direction: row; justify-content: space-between; align-items: center; }
-            .question-text { max-width: 66%; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnostický & Sebapoznávací Portál</title>
+<style>
+/* Farby pre svetlý režim */
+:root{--primary:#007AFF;--primary-hover:#0056B3;--bg:#F5F5F7;--card:#FFF;--text:#1D1D1F;--muted:#86868B;--border:#D2D2D7;--pill-bg:#F2F2F7;--hover-bg:rgba(0,122,255,.08);--header-glass:rgba(245,245,247,.85);--shadow:0 2px 12px rgba(0,0,0,.04)}
+/* Automatický tmavý režim podľa systému */
+@media (prefers-color-scheme:dark){:root{--primary:#0A84FF;--primary-hover:#409CFF;--bg:#000;--card:#1C1C1E;--text:#F5F5F7;--muted:#98989D;--border:#38383A;--pill-bg:#2C2C2E;--hover-bg:rgba(10,132,255,.15);--header-glass:rgba(0,0,0,.82);--shadow:0 4px 20px rgba(0,0,0,.4)}}
+/* Vzhľad pre tlač a PDF */
+@media print{
+.top-bar,.actions,.export-section,#quiz-selector-group,.quiz-info,.disclaimer{display:none!important}
+body{background:#FFF!important;color:#000!important;padding:0}
+.card{box-shadow:none!important;border:1px solid #CCC!important;break-inside:avoid;margin-bottom:14px;padding:16px}
+#result-box{display:block!important;border:2px solid #007AFF!important}
+input[type="text"]{border:none!important;background:transparent!important;padding:0!important;font-weight:bold;color:#000!important}
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;margin:0;padding:0 20px 50px;-webkit-font-smoothing:antialiased}
+.container{max-width:880px;margin:0 auto}
+.top-bar{position:sticky;top:0;background:var(--header-glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:12px 0;z-index:100;border-bottom:1px solid var(--border);margin-bottom:24px}
+.progress-track{background:var(--pill-bg);height:6px;border-radius:3px;overflow:hidden}
+.progress-fill{background:var(--primary);height:100%;width:0;transition:width .2s ease}
+.progress-text{font-size:.82rem;color:var(--muted);margin-top:5px;display:flex;justify-content:space-between;font-weight:500}
+.card{background:var(--card);padding:26px;border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:20px}
+h1{margin:0 0 8px;font-size:1.65rem;letter-spacing:-.02em}
+h2{margin:0 0 16px;font-size:1.2rem;color:var(--primary);letter-spacing:-.01em}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:14px}
+.field-group{display:flex;flex-direction:column;gap:6px}
+.field-group label{font-size:.85rem;font-weight:600;color:var(--muted)}
+/* Písmo 1rem: pod 16px iPhone pri ťuknutí priblíži stránku */
+input[type="text"],select{width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--pill-bg);color:var(--text);font-size:1rem;font-family:inherit;outline:none;transition:border-color .2s}
+input[type="text"]:focus,select:focus{border-color:var(--primary)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:.85rem;color:var(--muted)}
+.legend span{background:var(--pill-bg);padding:4px 10px;border-radius:8px}
+.quiz-info{background:var(--hover-bg);border-radius:12px;padding:12px 14px;margin-bottom:18px}
+.quiz-info p{margin:4px 0 0}
+.question-item{padding:15px 0;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:12px}
+.question-item:last-child{border-bottom:none;padding-bottom:0}
+.question-text{font-size:.96rem}
+.question-num{color:var(--primary);font-weight:700;margin-right:6px}
+.scale-options{display:flex;gap:8px;align-items:center}
+.scale-label{display:flex;align-items:center;justify-content:center;width:40px;height:40px;background:var(--pill-bg);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-weight:600;transition:all .15s ease;user-select:none}
+.scale-label:hover{border-color:var(--primary);background:var(--hover-bg)}
+input[type="radio"]{display:none}
+input[type="radio"]:checked+.scale-label{background:var(--primary);color:#FFF;border-color:var(--primary)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0}
+.btn{padding:14px 20px;font-size:.95rem;font-weight:600;border:none;border-radius:12px;cursor:pointer;transition:opacity .2s,transform .1s;text-align:center}
+.btn:hover{opacity:.9}
+.btn:active{transform:scale(.99)}
+.btn-primary{background:var(--primary);color:#FFF;flex:2}
+.btn-secondary{background:var(--pill-bg);color:var(--text);border:1px solid var(--border);flex:1}
+.export-section{margin-top:24px;padding-top:20px;border-top:1px solid var(--border)}
+.btn-pdf-default{background:var(--primary);color:#FFF;width:100%;font-size:1.05rem;padding:16px;margin-bottom:12px}
+.export-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.btn-sub-export{background:var(--pill-bg);color:var(--text);border:1px solid var(--border);padding:11px 12px;font-size:.88rem}
+.btn-sub-export:hover{border-color:var(--primary)}
+#result-box{display:none}
+.score-highlight{font-size:2rem;font-weight:700;color:var(--primary);margin:8px 0}
+.breakdown-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:16px}
+.breakdown-item{background:var(--pill-bg);padding:14px;border-radius:12px;border:1px solid var(--border);font-size:.9rem}
+.disclaimer{font-size:.82rem;color:var(--muted);margin-top:20px;padding-top:14px;border-top:1px solid var(--border)}
+@media (min-width:680px){.question-item{flex-direction:row;justify-content:space-between;align-items:center}.question-text{max-width:66%}}
+</style>
 </head>
 <body>
 <div class="container">
     <!-- Horná lišta s návratom a priebehom vyplnenia -->
     <div class="top-bar">
-        <div style="display: flex; align-items: center; gap: 16px;">
-            <a href="index.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--pill-bg); border: 1px solid var(--border); border-radius: 8px; color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.85rem; white-space: nowrap;">
-                ← Úvod
-            </a>
-            <div style="flex: 1;">
+        <div style="display:flex;align-items:center;gap:16px">
+            <a href="index.html" style="padding:6px 12px;background:var(--pill-bg);border:1px solid var(--border);border-radius:8px;color:var(--primary);text-decoration:none;font-weight:600;font-size:.85rem;white-space:nowrap">← Úvod</a>
+            <div style="flex:1">
                 <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
                 <div class="progress-text">
                     <span id="active-quiz-label">Načítavam databázu...</span>
@@ -308,32 +83,19 @@
 
     <div class="card">
         <h1>Databáza dotazníkov</h1>
-        <div class="field-group" id="quiz-selector-group" style="margin-bottom: 18px;">
+        <div class="field-group" id="quiz-selector-group" style="margin-bottom:18px">
             <label for="quiz-selector">Vyberte dotazník z databázy:</label>
             <select id="quiz-selector" onchange="loadSelectedQuiz()"></select>
         </div>
-
-        <!-- Box s popisom vybraného dotazníka -->
         <div class="quiz-info">
             <strong>Na čo slúži</strong>
             <p id="quiz-desc"></p>
         </div>
-
         <div class="form-grid">
-            <div class="field-group">
-                <label for="user-fname">Meno</label>
-                <input type="text" id="user-fname" placeholder="Zadajte meno">
-            </div>
-            <div class="field-group">
-                <label for="user-lname">Priezvisko</label>
-                <input type="text" id="user-lname" placeholder="Zadajte priezvisko">
-            </div>
-            <div class="field-group">
-                <label for="user-id">ID / Kód klienta</label>
-                <input type="text" id="user-id" placeholder="Napr. KL-2026-01">
-            </div>
+            <div class="field-group"><label for="user-fname">Meno</label><input type="text" id="user-fname" placeholder="Zadajte meno"></div>
+            <div class="field-group"><label for="user-lname">Priezvisko</label><input type="text" id="user-lname" placeholder="Zadajte priezvisko"></div>
+            <div class="field-group"><label for="user-id">ID / Kód klienta</label><input type="text" id="user-id" placeholder="Napr. KL-2026-01"></div>
         </div>
-
         <div class="field-group">
             <label for="user-note">Voliteľná poznámka (1 riadok do exportu):</label>
             <input type="text" id="user-note" placeholder="Napr. Vyplnené po náročnom pracovnom týždni...">
@@ -354,11 +116,10 @@
 
     <div class="card" id="result-box">
         <h2>Výsledok vyhodnotenia</h2>
-        <div class="score-highlight" id="total-score">0 / 0 bodov</div>
+        <div class="score-highlight" id="total-score"></div>
         <p id="interpretation-text"></p>
-        <h3 style="font-size: 1.05rem; margin-top: 20px;">Rozpis podľa oblastí:</h3>
+        <h3 style="font-size:1.05rem;margin-top:20px">Rozpis podľa oblastí:</h3>
         <div class="breakdown-grid" id="category-breakdown"></div>
-
         <div class="export-section">
             <button type="button" class="btn btn-pdf-default" onclick="exportPDF()">🖨️ Uložiť ako PDF / Tlač (Predvolené)</button>
             <div class="export-grid">
@@ -369,33 +130,31 @@
                 <button type="button" class="btn btn-sub-export" onclick="exportJSON()">⚙️ JSON (.json)</button>
             </div>
         </div>
-
-        <p class="disclaimer">
-            <em>Upozornenie: Výsledky slúžia na osobnú sebareflexiu a orientačné sledovanie, nenahrádzajú klinickú diagnostiku.</em>
-        </p>
+        <p class="disclaimer"><em>Upozornenie: Výsledky slúžia na osobnú sebareflexiu a orientačné sledovanie, nenahrádzajú klinickú diagnostiku.</em></p>
     </div>
 </div>
 
 <script>
     window.QUIZ_DATABASE = window.QUIZ_DATABASE || [];
+    window.LOAD_ERRORS = [];
+
+    // Zapamätá si chyby pri načítaní súborov, aby sa dali zobraziť
+    window.addEventListener('error', e => {
+        const src = e.filename || (e.target && e.target.src) || 'neznámy súbor';
+        window.LOAD_ERRORS.push(src.split('/').pop() + ': ' + (e.message || 'súbor sa nenašiel'));
+    }, true); // true = zachytí aj nenájdený súbor
 </script>
 
-<!-- ===================================================================== -->
-<!-- 🟢 ZÓNA DATABÁZY DOTAZNÍKOV: SEM DOPĹŇAJTE NOVÉ .JS SÚBORY            -->
-<!-- ===================================================================== -->
-
+<!-- 🟢 ZÓNA DATABÁZY DOTAZNÍKOV: SEM DOPĹŇAJTE NOVÉ .JS SÚBORY -->
 <script src="dotazniky/popisy.js"></script>
 <script src="dotazniky/test.js"></script>
 <script src="dotazniky/01_adhd/maskovanie_50.js"></script>
 <script src="dotazniky/02_autizmus/maskovanie_catq.js"></script>
 <script src="dotazniky/03_audhd/vnutorny_konflikt.js"></script>
 <script src="dotazniky/04_energia_a_vyhorenie/vyhorenie_30.js"></script>
-<script src="dotazniky/05_ASRS/asrs-v1-1.js"></script>
+<script src="dotazniky/ASRS/asrs1v1.js"></script>
+<!-- 🔴 KONIEC ZÓNY DATABÁZY -->
 
-    
-<!-- ===================================================================== -->
-<!-- 🔴 KONIEC ZÓNY DATABÁZY                                               -->
-<!-- ===================================================================== -->
 <script>
     let currentQuiz = null;
     let totalQuestionsCount = 0;
@@ -405,10 +164,60 @@
     // Vráti krátky názov a popis dotazníka z popisy.js (alebo prázdny objekt)
     const getInfo = quiz => (window.QUIZ_POPISY || {})[quiz.id] || {};
 
+    // Vyradí chybné dotazníky a vypíše problémy na stránke
+    function validateDatabase() {
+        window.QUIZ_DATABASE = window.QUIZ_DATABASE.filter(q => {
+            const base = q.title && Array.isArray(q.scaleLabels) && Array.isArray(q.categories);
+            const evaluation = q.evaluationType === 'threshold'
+                ? q.thresholds && q.screening
+                : typeof q.getInterpretation === 'function';
+            if (!base || !evaluation) window.LOAD_ERRORS.push((q.id || 'bez id') + ': chýbajú povinné polia');
+            return base && evaluation;
+        });
+
+        if (window.LOAD_ERRORS.length) {
+            const box = document.createElement('div');
+            box.className = 'quiz-info';
+            box.textContent = 'Problémy pri načítaní: ' + window.LOAD_ERRORS.join(' | ');
+            document.querySelector('.card').prepend(box);
+        }
+    }
+
+    // Vráti nadpis a text výsledku podľa typu dotazníka
+    function evaluateQuiz(quiz, answers, totalScore, maxTotal, pctTotal) {
+        if (quiz.evaluationType !== 'threshold') {
+            return { headline: totalScore + ' / ' + maxTotal + ' bodov', text: quiz.getInterpretation(totalScore, pctTotal) };
+        }
+
+        const { itemCount, positiveFrom } = quiz.screening;
+        let over = 0;
+        let missing = 0;
+        for (let i = 1; i <= itemCount; i++) {
+            if (answers[i] === undefined) missing++;
+            else if (answers[i] >= quiz.thresholds[i - 1]) over++;
+        }
+
+        let text;
+        if (over >= positiveFrom) {
+            text = 'Pozitívny skríning: prejavy sú konzistentné s ADHD, odporúča sa odborné vyšetrenie.';
+        } else if (over + missing >= positiveFrom) {
+            // Chýbajúce odpovede by ešte mohli zmeniť výsledok
+            text = 'Nedá sa vyhodnotiť: doplňte chýbajúce odpovede v časti A.';
+        } else {
+            text = 'Negatívny skríning.';
+        }
+
+        return {
+            headline: 'Časť A: ' + over + ' / ' + itemCount + ' nad prahom',
+            text: text + ' Nejde o diagnózu. Doplnkový súčet: ' + totalScore + ' / ' + maxTotal + '.'
+        };
+    }
+
     // Po načítaní stránky naplní výber dotazníkov
     window.addEventListener('DOMContentLoaded', () => {
         const selector = document.getElementById('quiz-selector');
         selector.innerHTML = "";
+        validateDatabase();
 
         if (window.QUIZ_DATABASE.length === 0) {
             selector.innerHTML = '<option>Chyba: Žiadny .js dotazník nebol načítaný (skontrolujte cesty)</option>';
@@ -440,8 +249,7 @@
 
     // Vykreslí vybraný dotazník s popisom, škálou a otázkami
     function loadSelectedQuiz() {
-        const index = document.getElementById('quiz-selector').value;
-        currentQuiz = window.QUIZ_DATABASE[index];
+        currentQuiz = window.QUIZ_DATABASE[document.getElementById('quiz-selector').value];
         if (!currentQuiz) return;
 
         const info = getInfo(currentQuiz);
@@ -465,32 +273,25 @@
         currentQuiz.categories.forEach((cat, catIdx) => {
             const card = document.createElement('div');
             card.className = 'card';
-
             const title = document.createElement('h2');
             title.textContent = cat.name;
             card.appendChild(title);
 
-            cat.questions.forEach((qText) => {
-                totalQuestionsCount++;
-                const qNum = totalQuestionsCount;
-
+            cat.questions.forEach(qText => {
+                const qNum = ++totalQuestionsCount;
                 const item = document.createElement('div');
                 item.className = 'question-item';
-
                 const textDiv = document.createElement('div');
                 textDiv.className = 'question-text';
                 textDiv.innerHTML = '<span class="question-num">' + qNum + '.</span> ' + qText;
-
                 const scaleDiv = document.createElement('div');
                 scaleDiv.className = 'scale-options';
 
-                const maxScale = currentQuiz.scaleLabels.length;
-                for (let val = 1; val <= maxScale; val++) {
-                    const inputId = 'q' + qNum + '_' + val;
+                for (let val = 1; val <= currentQuiz.scaleLabels.length; val++) {
                     const radio = document.createElement('input');
                     radio.type = 'radio';
                     radio.name = 'q' + qNum;
-                    radio.id = inputId;
+                    radio.id = 'q' + qNum + '_' + val;
                     radio.value = val;
                     radio.dataset.category = catIdx;
                     radio.dataset.qtext = qText;
@@ -498,15 +299,12 @@
 
                     const label = document.createElement('label');
                     label.className = 'scale-label';
-                    label.htmlFor = inputId;
+                    label.htmlFor = radio.id;
                     label.textContent = val;
-
-                    scaleDiv.appendChild(radio);
-                    scaleDiv.appendChild(label);
+                    scaleDiv.append(radio, label);
                 }
 
-                item.appendChild(textDiv);
-                item.appendChild(scaleDiv);
+                item.append(textDiv, scaleDiv);
                 card.appendChild(item);
             });
 
@@ -521,7 +319,7 @@
 
     // Aktualizuje ukazovateľ priebehu
     function updateProgress() {
-        const answered = document.querySelectorAll('#dynamic-form input[type="radio"]:checked').length;
+        const answered = document.querySelectorAll('#dynamic-form input:checked').length;
         const percent = totalQuestionsCount > 0 ? (answered / totalQuestionsCount) * 100 : 0;
         document.getElementById('progress-fill').style.width = percent + '%';
         document.getElementById('progress-text').textContent = 'Vyplnené: ' + answered + ' / ' + totalQuestionsCount;
@@ -531,32 +329,38 @@
     function calculateResults() {
         if (!currentQuiz) return;
 
-        const checkedInputs = document.querySelectorAll('#dynamic-form input[type="radio"]:checked');
+        const checkedInputs = document.querySelectorAll('#dynamic-form input:checked');
         if (checkedInputs.length < totalQuestionsCount) {
             const missing = totalQuestionsCount - checkedInputs.length;
-            if (!confirm('Ešte ste nevyplnili ' + missing + ' otázok. Chcete výsledok vypočítať aj z neúplného dotazníka?')) {
-                return;
-            }
+            if (!confirm('Ešte ste nevyplnili ' + missing + ' otázok. Chcete výsledok vypočítať aj z neúplného dotazníka?')) return;
         }
 
         const maxScale = currentQuiz.scaleLabels.length;
         const maxTotalScore = totalQuestionsCount * maxScale;
         let totalScore = 0;
-
         const catScores = new Array(currentQuiz.categories.length).fill(0);
         const catMax = currentQuiz.categories.map(c => c.questions.length * maxScale);
+        const catOver = new Array(currentQuiz.categories.length).fill(0);
+        const answers = {};
 
+        // Spočíta body a odpovede nad prahom
         checkedInputs.forEach(input => {
-            const val = parseInt(input.value, 10);
+            const qNum = parseInt(input.name.slice(1), 10); // z "q5" spraví 5
             const catIdx = parseInt(input.dataset.category, 10);
+            let val = parseInt(input.value, 10);
+            // Obrátená položka: pri škále 1–5 sa z 1 stane 5
+            if ((currentQuiz.reverseItems || []).includes(qNum)) val = maxScale + 1 - val;
+
+            answers[qNum] = val;
             totalScore += val;
             catScores[catIdx] += val;
+            if (currentQuiz.thresholds && val >= currentQuiz.thresholds[qNum - 1]) catOver[catIdx]++;
         });
 
-        document.getElementById('total-score').textContent = totalScore + ' / ' + maxTotalScore + ' bodov';
-
         const pctTotal = (totalScore / maxTotalScore) * 100;
-        const interpretation = currentQuiz.getInterpretation(totalScore, pctTotal);
+        const result = evaluateQuiz(currentQuiz, answers, totalScore, maxTotalScore, pctTotal);
+        const interpretation = result.text;
+        document.getElementById('total-score').textContent = result.headline;
         document.getElementById('interpretation-text').textContent = interpretation;
 
         const breakdownContainer = document.getElementById('category-breakdown');
@@ -566,31 +370,24 @@
         const lname = document.getElementById('user-lname').value.trim() || "Neuvedené";
         const clientId = document.getElementById('user-id').value.trim() || "Neuvedené";
         const note = document.getElementById('user-note').value.trim();
-        const now = new Date().toLocaleString('sk-SK');
+        const line = "====================================================================";
+        const dash = "--------------------------------------------------------------------";
 
-        let reportLines = [
-            "====================================================================",
+        // Hlavička textovej správy
+        const reportLines = [
+            line,
             "DOTAZNÍK: " + currentQuiz.title.toUpperCase(),
-            "Dátum a čas: " + now,
-            "--------------------------------------------------------------------",
+            "Dátum a čas: " + new Date().toLocaleString('sk-SK'),
+            dash,
             "Meno:       " + fname,
             "Priezvisko: " + lname,
             "ID / Kód:   " + clientId
         ];
-
-        if (note) {
-            reportLines.push("Poznámka:   " + note);
-        }
-
-        reportLines.push(
-            "====================================================================",
-            "",
+        if (note) reportLines.push("Poznámka:   " + note);
+        reportLines.push(line, "",
             "CELKOVÉ SKÓRE: " + totalScore + " / " + maxTotalScore + " bodov (" + Math.round(pctTotal) + " %)",
-            "VYHODNOTENIE:  " + interpretation,
-            "",
-            "ROZPIS PODĽA OBLASTÍ:",
-            "--------------------------------------------------------------------"
-        );
+            "VYHODNOTENIE:  " + result.headline + " – " + interpretation,
+            "", "ROZPIS PODĽA OBLASTÍ:", dash);
 
         const jsonCategories = [];
 
@@ -598,77 +395,53 @@
             const div = document.createElement('div');
             div.className = 'breakdown-item';
             const pct = Math.round((catScores[idx] / catMax[idx]) * 100);
-            const rawNote = typeof currentQuiz.getCategoryNote === 'function'
-                ? currentQuiz.getCategoryNote(idx, catScores[idx], catMax[idx])
-                : "";
-
+            // Pri prahovom type ukáže počet odpovedí nad prahom v oblasti
+            const rawNote = currentQuiz.evaluationType === 'threshold'
+                ? 'Nad prahom: ' + catOver[idx] + ' / ' + cat.questions.length
+                : typeof currentQuiz.getCategoryNote === 'function'
+                    ? currentQuiz.getCategoryNote(idx, catScores[idx], catMax[idx])
+                    : "";
             const catNoteHtml = rawNote
-                ? '<div style="margin-top:6px; font-size:0.84rem; color:var(--primary); font-weight:500;">' + rawNote + '</div>'
+                ? '<div style="margin-top:6px;font-size:.84rem;color:var(--primary);font-weight:500">' + rawNote + '</div>'
                 : "";
+            const scoreText = catScores[idx] + ' / ' + catMax[idx] + ' bodov (' + pct + ' %)';
 
-            div.innerHTML = '<strong>' + cat.name + '</strong><br>' + catScores[idx] + ' / ' + catMax[idx] + ' bodov (' + pct + ' %)' + catNoteHtml;
+            div.innerHTML = '<strong>' + cat.name + '</strong><br>' + scoreText + catNoteHtml;
             breakdownContainer.appendChild(div);
-
-            reportLines.push(cat.name + ': ' + catScores[idx] + ' / ' + catMax[idx] + ' bodov (' + pct + ' %)' + (rawNote ? ' -> ' + rawNote : ''));
-
-            jsonCategories.push({
-                name: cat.name,
-                score: catScores[idx],
-                maxScore: catMax[idx],
-                percentage: pct,
-                evaluation: rawNote
-            });
+            reportLines.push(cat.name + ': ' + scoreText + (rawNote ? ' -> ' + rawNote : ''));
+            jsonCategories.push({ name: cat.name, score: catScores[idx], maxScore: catMax[idx], percentage: pct, evaluation: rawNote });
         });
 
-        reportLines.push("");
-        reportLines.push("DETAILNÉ ODPOVEDE:");
-        reportLines.push("--------------------------------------------------------------------");
-
+        reportLines.push("", "DETAILNÉ ODPOVEDE:", dash);
         const jsonAnswers = [];
 
+        // Zoznam jednotlivých odpovedí do exportu
         for (let i = 1; i <= totalQuestionsCount; i++) {
             const selected = document.querySelector('input[name="q' + i + '"]:checked');
             if (selected) {
                 const valNum = parseInt(selected.value, 10);
                 const labelText = currentQuiz.scaleLabels[valNum - 1];
                 reportLines.push(i + '. [' + valNum + '/' + maxScale + ' - ' + labelText + '] ' + selected.dataset.qtext);
-                jsonAnswers.push({
-                    number: i,
-                    question: selected.dataset.qtext,
-                    score: valNum,
-                    maxScale: maxScale,
-                    label: labelText
-                });
+                jsonAnswers.push({ number: i, question: selected.dataset.qtext, score: valNum, maxScale: maxScale, label: labelText });
             } else {
                 reportLines.push(i + '. [Nevyplnené]');
-                jsonAnswers.push({
-                    number: i,
-                    question: null,
-                    score: null,
-                    maxScale: maxScale,
-                    label: "Nevyplnené"
-                });
+                jsonAnswers.push({ number: i, question: null, score: null, maxScale: maxScale, label: "Nevyplnené" });
             }
         }
 
-        reportLines.push("");
-        reportLines.push("====================================================================");
+        reportLines.push("", line);
         lastReportText = reportLines.join("\n");
 
         lastReportObject = {
             exportDate: new Date().toISOString(),
             quizId: currentQuiz.id,
             quizTitle: currentQuiz.title,
-            respondent: {
-                firstName: fname,
-                lastName: lname,
-                clientId: clientId,
-                note: note
-            },
+            respondent: { firstName: fname, lastName: lname, clientId: clientId, note: note },
             summary: {
                 totalScore: totalScore,
                 maxTotalScore: maxTotalScore,
                 percentage: Math.round(pctTotal),
+                headline: result.headline,
                 interpretation: interpretation
             },
             categories: jsonCategories,
@@ -684,10 +457,8 @@
     function getExportFilename(ext) {
         const rawId = document.getElementById('user-id').value.trim();
         const rawLname = document.getElementById('user-lname').value.trim();
-        const prefix = rawId || rawLname || "Export";
-        const safePrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, "_");
-        const dateStr = new Date().toISOString().slice(0, 10);
-        return safePrefix + "_" + currentQuiz.id + "_" + dateStr + "." + ext;
+        const safePrefix = (rawId || rawLname || "Export").replace(/[^a-zA-Z0-9_-]/g, "_");
+        return safePrefix + "_" + currentQuiz.id + "_" + new Date().toISOString().slice(0, 10) + "." + ext;
     }
 
     // Spustí stiahnutie súboru
@@ -698,7 +469,7 @@
         link.download = getExportFilename(ext);
         document.body.appendChild(link);
         link.click();
-        document.body.removeChild(link);
+        link.remove();
         URL.revokeObjectURL(url);
     }
 
@@ -710,29 +481,21 @@
     // Export do textového súboru
     function exportTXT() {
         if (!lastReportText) return;
-        const blob = new Blob([lastReportText], { type: "text/plain;charset=utf-8" });
-        triggerDownload(blob, "txt");
+        triggerDownload(new Blob([lastReportText], { type: "text/plain;charset=utf-8" }), "txt");
     }
 
     // Ošetrí špeciálne znaky pre HTML
     function escapeHtml(str) {
-        return String(str || "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
+        return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     // Export do Wordu
     function exportDOC() {
         if (!lastReportText) return;
-        const htmlContent =
-            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Výsledok dotazníka</title></head>' +
+        const htmlContent = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Výsledok dotazníka</title></head>' +
             '<body style="font-family:Arial,sans-serif;line-height:1.5;">' +
-            '<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;">' + escapeHtml(lastReportText) + '</pre>' +
-            '</body></html>';
-        const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
-        triggerDownload(blob, "doc");
+            '<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;">' + escapeHtml(lastReportText) + '</pre></body></html>';
+        triggerDownload(new Blob(['\ufeff', htmlContent], { type: 'application/msword' }), "doc");
     }
 
     // Export do CSV pre Excel alebo Numbers
@@ -740,37 +503,26 @@
         if (!lastReportObject) return;
         const r = lastReportObject.respondent;
         const now = new Date().toLocaleString('sk-SK');
-        const clean = (str) => '"' + String(str || "").replace(/"/g, '""') + '"';
-
-        let rows = [
-            ["Dátum", "ID", "Meno", "Priezvisko", "Dotazník", "Poznámka", "Otázka č.", "Otázka", "Body", "Hodnotenie"].join(separator)
-        ];
+        const clean = str => '"' + String(str || "").replace(/"/g, '""') + '"';
+        const rows = [["Dátum", "ID", "Meno", "Priezvisko", "Dotazník", "Poznámka", "Otázka č.", "Otázka", "Body", "Hodnotenie"].join(separator)];
 
         lastReportObject.answers.forEach(ans => {
             rows.push([
-                clean(now),
-                clean(r.clientId),
-                clean(r.firstName),
-                clean(r.lastName),
-                clean(lastReportObject.quizTitle),
-                clean(r.note),
-                ans.number,
-                clean(ans.question),
-                ans.score !== null ? ans.score : "",
-                clean(ans.label)
+                clean(now), clean(r.clientId), clean(r.firstName), clean(r.lastName),
+                clean(lastReportObject.quizTitle), clean(r.note), ans.number,
+                clean(ans.question), ans.score !== null ? ans.score : "", clean(ans.label)
             ].join(separator));
         });
 
-        const blob = new Blob(['\ufeff' + rows.join("\n")], { type: 'text/csv;charset=utf-8;' });
-        triggerDownload(blob, "csv");
+        // \ufeff na začiatku zabezpečí správnu diakritiku v Exceli
+        triggerDownload(new Blob(['\ufeff' + rows.join("\n")], { type: 'text/csv;charset=utf-8;' }), "csv");
     }
 
     // Export do JSON
     function exportJSON() {
         if (!lastReportObject) return;
         const jsonString = JSON.stringify(lastReportObject, null, 2);
-        const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
-        triggerDownload(blob, "json");
+        triggerDownload(new Blob([jsonString], { type: 'application/json;charset=utf-8;' }), "json");
     }
 
     // Vymaže odpovede v aktuálnom dotazníku
@@ -785,6 +537,5 @@
         }
     }
 </script>
-
 </body>
 </html>
